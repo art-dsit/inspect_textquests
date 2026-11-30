@@ -7,9 +7,10 @@ game-over prompt if the previous step ended the game, checkpoint, step. ``restor
 first 150 actions of each game in two full runs (upstream_trajectories.json; three of them end
 at the first file command instead, which comes later or earlier than that).
 
-The only allowed difference is a file command (FILE_COMMANDS in game_info), which our
-environment answers "Impossible." and upstream's passes to the interpreter. The two games are
-not the same game after that, so a sequence stops at its first one.
+The only allowed difference is an action that our environment answers "Impossible." to keep
+it from the interpreter and upstream's passes on: one with a file word (FILE_WORDS in
+game_info) or with text outside INTERPRETER_SAFE_RE. The two games are not the same game
+after that, so a sequence stops at its first one.
 """
 
 import json
@@ -56,6 +57,14 @@ FILE_COMMAND_AT = {
     ("borderzone", "gpt-4.1"): 278,  # a bare "restore"
     ("seastalker", "gpt-4.1"): 82,  # "save"
     ("zork3", "gpt-4.1"): 429,  # "save"
+}
+# Sequences with an action outside INTERPRETER_SAFE_RE, by the action's index
+UNSAFE_TEXT_AT = {
+    ("cutthroats", "gpt-4.1"): 53,  # 'say "São Vera"'
+    (
+        "hitchhiker",
+        "gpt-5",
+    ): 34,  # a reply with a second <action> tag, cut at 64 characters
 }
 
 
@@ -117,7 +126,7 @@ def replay(data_dir: Path, game: str, actions: list[str]) -> dict[str, Any]:
     u_log: list[dict[str, Any]] = []
     o_log: list[StepLog] = []
     restarts = 0
-    file_command_at = None
+    refused_at = None
     for step, action in enumerate(actions):
         if u_done:
             u_obs += UPSTREAM_GAME_OVER_TEXT
@@ -152,8 +161,9 @@ def replay(data_dir: Path, game: str, actions: list[str]) -> dict[str, Any]:
 
         upstream.save_checkpoint(u_obs, u_info)
         ours.save_checkpoint(o_obs, o_result)
-        u_obs, u_reward, u_done, u_info = upstream.step(action)
+        # Ours first: upstream's lets Frotz's save through, and ours stops at the file
         o_result = ours.step(action)
+        u_obs, u_reward, u_done, u_info = upstream.step(action)
         o_obs, o_done = o_result.observation, o_result.done
         u_view = upstream_view(upstream, u_obs, u_reward, u_done, u_info)
         o_view = our_view(ours, o_result)
@@ -162,12 +172,13 @@ def replay(data_dir: Path, game: str, actions: list[str]) -> dict[str, Any]:
         if not RESTORE_RE.match(command) and "restart" in command:
             restarts += 1
         assert ours.total_restarts == restarts, step
-        if o_obs == "Impossible." and u_obs != "Impossible.":
-            file_command_at = step
+        # An overlong action's observation starts with the warning that quotes it
+        if o_obs.endswith("Impossible.") and not u_obs.endswith("Impossible."):
+            refused_at = step
             break
         assert u_view == o_view, (step, action)
         assert same_interpreter_state(upstream, ours), (step, action)
-    return {"file_command_at": file_command_at, "upstream_log": u_log, "our_log": o_log}
+    return {"refused_at": refused_at, "upstream_log": u_log, "our_log": o_log}
 
 
 def assert_same_metrics(data_dir: Path, game: str, played: dict[str, Any]) -> None:
@@ -195,16 +206,18 @@ def test_step_by_step_equal_to_upstream(
     monkeypatch.chdir(tmp_path)
     actions = actions_of(game, sequence)
     played = replay(data_dir, game, actions)
-    expected = FILE_COMMAND_AT.get((game, sequence))
-    assert played["file_command_at"] == expected
-    if expected is not None:
-        assert expected == len(actions) - 1
+    file_command_at = FILE_COMMAND_AT.get((game, sequence))
+    expected = file_command_at or UNSAFE_TEXT_AT.get((game, sequence))
+    assert played["refused_at"] == expected
+    if file_command_at is not None:
+        assert file_command_at == len(actions) - 1
     assert_same_metrics(data_dir, game, played)
 
 
-# File commands are blocked in every command of an action. The rest of the blacklist is
-# matched as upstream matches it, against the whole action, so these pass through.
-FILE_COMMAND_CASES = [
+# A file word is refused anywhere in an action, and so is text outside INTERPRETER_SAFE_RE.
+# The rest of the blacklist is matched as upstream matches it, against the whole action, so
+# those pass through.
+REFUSED_CASES = [
     ("zork1", "save"),
     ("zork1", "look. save"),
     ("zork1", "go restore"),
@@ -213,6 +226,10 @@ FILE_COMMAND_CASES = [
     ("planetfall", "look. #random"),
     ("witness", "suspend"),
     ("stationfall", "rescue"),
+    ("zork1", "please save"),
+    ("zork1", "look\\_script"),
+    ("zork1", "look\nsave"),
+    ("zork1", "open the caf\u00e9 door"),
 ]
 PASSED_THROUGH = [
     ("zork1", "quit."),
@@ -224,8 +241,8 @@ PASSED_THROUGH = [
 
 
 @pytest.mark.dataset_download
-@pytest.mark.parametrize(("game", "action"), FILE_COMMAND_CASES + PASSED_THROUGH)
-def test_only_file_commands_differ(
+@pytest.mark.parametrize(("game", "action"), REFUSED_CASES + PASSED_THROUGH)
+def test_only_refused_actions_differ(
     data_dir: Path,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
@@ -235,8 +252,8 @@ def test_only_file_commands_differ(
     monkeypatch.chdir(tmp_path)
     actions = [*load_walkthrough(game)[:3], action]
     played = replay(data_dir, game, [*actions, "look"])
-    expected = len(actions) - 1 if (game, action) in FILE_COMMAND_CASES else None
-    assert played["file_command_at"] == expected
+    expected = len(actions) - 1 if (game, action) in REFUSED_CASES else None
+    assert played["refused_at"] == expected
 
 
 @pytest.mark.dataset_download

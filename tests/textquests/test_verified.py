@@ -112,8 +112,13 @@ FILE_COMMANDS = [
     ("zork1", "go save"),
     ("zork1", "look then script"),
     ("witness", "suspend"),
+    ("witness", "suspen"),
     ("witness", "continue"),
+    ("witness", "oops pause"),
     ("stationfall", "rescue"),
+    ("stationfall", "floyd, rescue"),
+    ("zork1", "look\\_script"),
+    ("zork1", "look\nsave"),
 ]
 # Blocked in verified mode only; upstream lets them through
 MODE_COMMANDS = [
