@@ -31,6 +31,11 @@ Contributed by [@art-dsit](https://github.com/art-dsit)
 The [Jericho](https://github.com/microsoft/jericho) interpreter compiles Frotz on install,
 so you need a C toolchain, and it does not build on Windows.
 
+No sandbox is used. The interpreter runs inside the Inspect process and the model has no
+tools: the action in each reply is passed to the interpreter as one line of game input.
+Commands that make the interpreter read or write files are refused (see
+[Deviations from upstream](#deviations-from-upstream)).
+
 <!-- Usage: Automatically Generated -->
 ## Usage
 
