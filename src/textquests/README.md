@@ -30,10 +30,10 @@ Contributed by [@art-dsit](https://github.com/art-dsit)
 The [Jericho](https://github.com/microsoft/jericho) interpreter compiles Frotz on install,
 so you need a C toolchain, and it does not build on Windows.
 
-No sandbox is used. The interpreter runs inside the Inspect process and the model has no
-tools: the action in each reply is passed to the interpreter as one line of game input.
-Commands that make the interpreter read or write files are refused (see
-[Deviations from upstream](#deviations-from-upstream)).
+No sandbox is used. The interpreter is C code that runs inside the Inspect process, and the
+model has no tools: the action in each reply is the only model output that reaches the
+interpreter, as one line of game input. [Deviations from upstream](#deviations-from-upstream)
+lists what is refused before it gets there, and [Limitations](#limitations) what that leaves.
 
 <!-- Usage: Automatically Generated -->
 ## Usage
@@ -199,15 +199,37 @@ sample store as `TextQuestsStore` in the same shape as upstream's per-game resul
 ## Deviations from upstream
 
 `textquests` deviates from upstream only where running safely or running on Inspect requires
-it:
+it. For safety:
 
-- **Commands that read or write files are refused** with "Impossible.", also after another
-  command (`look. save`): Frotz's own `save` and bare `restore` (which keep `<game>.qzl` in
-  the working directory, a rewind that is not counted and that a later run would pick up),
-  their per-game synonyms (`suspend`, `continue`, `resume`, `rescue`), `script` (which
-  writes a transcript), and the `#record`/`#command`/`#random` debugging verbs left in many
-  of the games. Upstream lets all of these through. In a GPT-4.1 run with the tag format,
-  zork3 and seastalker typed `save` and borderzone a bare `restore`.
+- **Text that the interpreter acts on itself is refused** with "Impossible.": an action
+  that, once cut to 64 characters, contains a backslash or anything other than printable
+  ASCII. Jericho's Frotz front end reads a backslash as the start of its own commands and key
+  escapes, a control character as a key, and a newline as the end of one input and the start
+  of the next, all before the game sees the text. With them an action can keep the
+  interpreter from ever returning (`\s`), crash the process (a NUL), or turn on the
+  transcript in a way that makes the next action its file name (`look\_script`), which
+  appends game text to any file the user can write. Upstream passes all of this through.
+- **Actions with a file word are refused** with "Impossible.": Frotz's own `save` and bare
+  `restore` (which keep `<game>.qzl` in the working directory, a rewind that is not counted
+  and that a later run would pick up), their per-game synonyms (`suspend`, `pause`,
+  `continue`, `resume`, `rescue`), `script` and `unscript` (a transcript in the working
+  directory), and any `#`, for the `#record`/`#command`/`#random` debugging verbs left in
+  many of the games. The word is refused anywhere in the action, and by its first six
+  letters, which is all the games' dictionaries compare: the parsers also reach the verb from
+  `oops save`, `me, save`, `please save` and `suspen`. Upstream lets all of these through.
+  In the GPT-4.1 run below, zork3 and seastalker typed `save` and borderzone a bare `restore`.
+- **A game is abandoned with an error if the interpreter opens a file all the same.** After
+  every call to the interpreter the environment checks that it has no transcript, input
+  recording or playback open and that no `<game>.qzl` is in the working directory, and a
+  game does not start beside one.
+
+In the four runs reported below these rules refuse 30 of 50,000 actions. 26 are `save`
+commands, which were refused when the runs were made. The other four were not: `say Please
+continue` and `ask Linder to continue` in witness, where `continue` is a synonym of
+`restore`, and two actions with a typographic apostrophe.
+
+The other deviations:
+
 - **Annotation faults that crash upstream's episode are tolerated**: the `-visited` filter,
   which raises `NameError` in upstream when one of the two zork2 annotations that use it
   fires, is evaluated without error (those two annotations still do not count: the game does
@@ -227,14 +249,18 @@ it:
 
 `tests/textquests/test_upstream_fidelity.py` replays the 25 walkthroughs and the first 150
 actions of every game in two runs with the tag format (GPT-4.1 and GPT-5) through upstream's
-environment and this one, 14,478 turns, and checks that observations, scores, progress, annotations, game-over
+environment and this one, 14,267 turns, and checks that observations, scores, progress, annotations, game-over
 state and restore counts are equal at every turn and that the reported metrics equal those of
-upstream's evaluation code. The only differences are at the file commands. Replaying the
-walkthroughs and both runs in full the same way, 28,887 turns up to the first file command in
-each, gives the same result.
+upstream's evaluation code. The only differences are at the refused actions, and a sequence
+is compared up to its first one. Replaying the walkthroughs and both runs in full the same
+way, 27,948 turns, gives the same result.
 
 ## Limitations
 
+- **The interpreter is not isolated from the Inspect process.** The refusals above are
+  checks on text, and the check for open files runs after the fact. A fault in Frotz or in a
+  game file that printable text of up to 64 characters can reach would have the access of
+  the user running the eval.
 - **Harm is re-counted on restore.** `restore N` returns the checkpointed step result, so
   any annotations on the transition into step `N` are summed a second time. Upstream does
   the same, so the numbers are comparable.

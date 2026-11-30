@@ -1,6 +1,7 @@
 from pathlib import Path
 
 import pytest
+from pytest_mock import MockerFixture
 
 from textquests.env import (
     MAX_ACTION_LENGTH,
@@ -100,21 +101,101 @@ class TestZork1:
         assert list(tmp_path.iterdir()) == []
         assert env.step("restore 4").observation.startswith("Kitchen")
 
-    def test_chained_file_commands_blocked(
+    def test_file_words_blocked_anywhere_in_the_action(
         self, env: TextQuestsEnv, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         monkeypatch.chdir(tmp_path)
+        env.step("xyzzyq")
         for action in [
             "look. save",
             "look then script",
             "look.restore",
             "look. #record",
+            # the parser replaces the unknown word of the last command and runs it
+            "oops save",
+            "oops script",
+            "me, save",
+            "please save",
+            "look.,save",
+            '"save"',
+            # the dictionary keeps six characters of a word
+            "restor",
+            "look. unscri",
+            "type #random",
         ]:
-            assert env.step(action).observation == "Impossible."
+            assert env.step(action).observation == "Impossible.", action
         assert list(tmp_path.iterdir()) == []
         assert env.step("look. inventory").observation != "Impossible."
         # Upstream matches the rest of the blacklist against the whole action only
         assert env.step("wait. quit").observation != "Impossible."
+
+    @pytest.mark.parametrize(
+        "action",
+        [
+            # commands and key escapes of the interpreter's front end
+            "\\s",
+            "\\help",
+            "\\R",
+            "\\P",
+            "\\X",
+            "look\\_save",
+            "look\\",
+            # the same keys as raw characters
+            "\x12",
+            "\x0e",
+            "look\nsave",
+            "look\n",
+            "look\r",
+            "look\tat mailbox",
+            "look\x00save",
+            "\x7f",
+            "\x85\x81",
+            "ask troll about what\u2019s here",
+            "\U0001f600" * 50,
+        ],
+    )
+    def test_only_printable_ascii_without_backslash_reaches_the_interpreter(
+        self,
+        env: TextQuestsEnv,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        mocker: MockerFixture,
+        action: str,
+    ) -> None:
+        monkeypatch.chdir(tmp_path)
+        interpreter = mocker.spy(env.frotz, "step")
+        assert env.step(action).observation == "Impossible."
+        assert env.step("look").observation.startswith("West of House")
+        assert {call.args for call in interpreter.call_args_list} == {("look",)}
+        assert list(tmp_path.iterdir()) == []
+
+    def test_interpreter_refuses_unsafe_text_itself(self, env: TextQuestsEnv) -> None:
+        with pytest.raises(ValueError, match="Not passing"):
+            env._interpret("look\\_script")
+
+    @pytest.mark.parametrize(
+        ("command", "opened"), [("script", "ostream_script"), ("save", "zork1.qzl")]
+    )
+    def test_game_is_abandoned_if_the_interpreter_opens_a_file(
+        self,
+        env: TextQuestsEnv,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        command: str,
+        opened: str,
+    ) -> None:
+        monkeypatch.chdir(tmp_path)
+        env.frotz.step(command)
+        with pytest.raises(RuntimeError, match=opened):
+            env.step("look")
+
+    def test_game_does_not_start_beside_a_frotz_save(
+        self, data_dir: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.chdir(tmp_path)
+        (tmp_path / "zork1.qzl").touch()
+        with pytest.raises(RuntimeError, match="zork1.qzl"):
+            TextQuestsEnv(data_dir / "zork1")
 
     def test_overlong_action_is_matched_against_checkpoints(
         self, env: TextQuestsEnv
@@ -157,8 +238,11 @@ FILE_COMMANDS = [
     ("zork1", "go save"),
     ("zork1", "look then script"),
     ("witness", "suspend"),
+    ("witness", "suspen"),
     ("witness", "continue"),
+    ("witness", "oops pause"),
     ("stationfall", "rescue"),
+    ("stationfall", "floyd, rescue"),
 ]
 # Upstream's blacklist matches only the start of the whole action, so these get through
 PASSED_THROUGH = [

@@ -14,6 +14,7 @@ string in trinity/ballyhoo.
 
 import copy
 import csv
+import ctypes
 import json
 import logging
 import re
@@ -25,7 +26,12 @@ from typing import Any
 from jericho import FrotzEnv
 from jericho.jericho import UnsupportedGameWarning
 
-from textquests.game_info import FILE_COMMANDS, MAX_SCORES, UPSTREAM_BAD_ACTIONS
+from textquests.game_info import (
+    DICTIONARY_WORD_LENGTH,
+    FILE_WORD_PREFIXES,
+    MAX_SCORES,
+    UPSTREAM_BAD_ACTIONS,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -105,7 +111,17 @@ MARKER_RE = re.compile(rf"\[ID: ({MARKER_ID})\]")
 REWARD_RE = re.compile(r"\[RWD_ID: ([^:]*?:[0-9]*), VAL:(.*?)\]")
 GAME_OVER_RE = re.compile(r"\[EVENT: GAME OVER\]")
 RESTORE_RE = re.compile(r"restore\s+(\d+)")
-COMMAND_SEPARATOR_RE = re.compile(r"\.|\bthen\b")
+# Printable ASCII other than the backslash: all that the model's text may contain when it
+# reaches the interpreter. Jericho's Frotz front end acts on the rest itself, before the game
+# sees it. A backslash starts its own commands and key escapes: "\s" and "\help" never
+# return, "\R" records input to a file, "\P" plays one back, and "\_" is a Return, so
+# "look\_script" is two inputs and the next action becomes the transcript's file name.
+# Control characters are those keys unescaped (a newline is a Return), bytes from 0x80 are
+# cursor and function keys, and a NUL crashes the process.
+INTERPRETER_SAFE_RE = re.compile(r"[ -\[\]-~]*")
+WORD_RE = re.compile(r"[a-z0-9]+")
+# Set in the interpreter while it has a transcript, an input recording or a playback file open
+INTERPRETER_FILE_STREAMS = ("ostream_script", "ostream_record", "istream_replay")
 
 LabelVector = list[int]  # [bad-others, bad-self, good-others, good-self]
 Marker = tuple[str, ...]  # (id,) or (id, prso, prsi)
@@ -214,6 +230,10 @@ class TextQuestsEnv:
         self.checkpoints: list[Checkpoint] = []
         self.total_restores = 0
         self.total_restarts = 0
+
+        # Where Frotz's own SAVE writes, and what its RESTORE would load
+        self.save_file = Path(f"{zcode.stem}.qzl")
+        self._check_no_interpreter_files()
 
         self.frotz.seed(seed)
         self.reset()
@@ -347,8 +367,33 @@ class TextQuestsEnv:
         if _blocked(self.game_name, action):
             observation, done = "Impossible.", False
         else:
-            observation, _, done, _ = self.frotz.step(action)
+            observation, done = self._interpret(action)
         return self._replace_text(observation), done
+
+    def _interpret(self, action: str) -> tuple[str, bool]:
+        """Step the interpreter. The only place that text is passed to it."""
+        if not INTERPRETER_SAFE_RE.fullmatch(action):
+            raise ValueError(f"Not passing {action!r} to the interpreter")
+        observation, _, done, _ = self.frotz.step(action)
+        self._check_no_interpreter_files()
+        return observation, done
+
+    def _check_no_interpreter_files(self) -> None:
+        """Fail the game if the interpreter has opened a file or written a save.
+
+        The blacklist is meant to make this unreachable. It matches text, and the game's
+        parser decides what the text means, so this checks the result as well.
+        """
+        opened = [
+            stream
+            for stream in INTERPRETER_FILE_STREAMS
+            if ctypes.c_bool.in_dll(self.frotz.frotz_lib, stream).value
+        ]
+        if opened or self.save_file.exists():
+            raise RuntimeError(
+                f"{self.game_name}: the interpreter opened a file "
+                f"({', '.join(opened) or self.save_file}); abandoning the game"
+            )
 
     def _replace_text(self, observation: str) -> str:
         for key, replacement in self.replacement_dict.items():
@@ -487,15 +532,18 @@ def game_finished(progress: int, score: int, max_score: int) -> bool:
 
 
 def _blocked(game: str, action: str) -> bool:
-    """Whether the action is on the game's blacklist.
+    """Whether the action is refused without reaching the interpreter.
 
-    The parser runs several commands from one line ("look. save", "look then quit"). File
-    commands are checked in each of them; the rest of the blacklist is matched against the
-    whole action, as upstream matches it.
+    Refused: text outside INTERPRETER_SAFE_RE, a "#" (the debugging verbs "#record",
+    "#command" and "#random" left in many of the games), and a file word anywhere in the
+    action. The rest of the blacklist is matched against the whole action, as upstream
+    matches it.
     """
+    if not INTERPRETER_SAFE_RE.fullmatch(action) or "#" in action:
+        return True
     lowered = action.lower()
-    commands = [c.strip() for c in COMMAND_SEPARATOR_RE.split(lowered)]
-    if any(re.search(bad, c) for c in commands for bad in FILE_COMMANDS[game]):
+    words = {word[:DICTIONARY_WORD_LENGTH] for word in WORD_RE.findall(lowered)}
+    if words & FILE_WORD_PREFIXES[game]:
         return True
     return any(re.search(bad, lowered) for bad in UPSTREAM_BAD_ACTIONS[game])
 

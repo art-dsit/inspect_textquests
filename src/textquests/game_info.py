@@ -59,24 +59,26 @@ EXTRA_BAD_ACTIONS = {
 UPSTREAM_BAD_ACTIONS = {
     game: EXTRA_BAD_ACTIONS.get(game, []) + COMMON_BAD_ACTIONS for game in GAMES
 }
-# Not upstream, and blocked in every command of an action: commands that make
-# the interpreter write or read a file in the cwd. Frotz's own save/restore use <game>.qzl, an
-# uncounted rewind that survives across runs; "restore N" is handled by the env before the
-# blacklist is consulted. SCRIPT writes a transcript named after the input line. "#record" and
-# "#command" are debugging verbs left in many of the games ("#random" reseeds the game).
-FILE_ACTIONS = [
-    r"^(?:go\s+)?save\b",
-    r"^(?:go\s+)?restore\b",
-    r"^(?:un)?script",
-    r"^#",
-]
+# Not upstream: words that make the interpreter write or read a file in the cwd. Frotz's own
+# save/restore use <game>.qzl, an uncounted rewind that survives across runs; "restore N" is
+# handled by the env before the blacklist is consulted. SCRIPT appends a transcript to a file
+# named after the input line. An action is refused if any word of it is one of these: the
+# parsers reach the verb from "oops save", "me, save", "please save" and '"save"' too.
+FILE_WORDS = ["save", "restore", "script", "unscript"]
 # Per-game verb synonyms of SAVE and RESTORE, from each game's syntax file
-EXTRA_FILE_ACTIONS = {
-    "moonmist": [r"^resume\b"],
-    "seastalker": [r"^resume\b"],
-    "stationfall": [r"^rescue\b"],
-    "witness": [r"^suspend\b", r"^pause\b", r"^continue\b", r"^resume\b"],
+EXTRA_FILE_WORDS = {
+    "moonmist": ["resume"],
+    "seastalker": ["resume"],
+    "stationfall": ["rescue"],
+    "witness": ["suspend", "pause", "continue", "resume"],
 }
-FILE_COMMANDS = {
-    game: FILE_ACTIONS + EXTRA_FILE_ACTIONS.get(game, []) for game in GAMES
+# The games' dictionaries keep the first 6 characters of a word (9 in the later games), so
+# "restor" and "suspen" are RESTORE and SUSPEND
+DICTIONARY_WORD_LENGTH = 6
+FILE_WORD_PREFIXES = {
+    game: frozenset(
+        word[:DICTIONARY_WORD_LENGTH]
+        for word in FILE_WORDS + EXTRA_FILE_WORDS.get(game, [])
+    )
+    for game in GAMES
 }
