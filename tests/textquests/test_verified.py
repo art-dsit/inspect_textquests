@@ -107,6 +107,9 @@ def test_audit_cases(data_dir: Path, game: str, verified: bool) -> None:
 
 
 FILE_COMMANDS = [
+    # Reaching the interpreter, this one is a segfault
+    ("sherlock", "undo"),
+    ("sherlock", "look. undo"),
     ("planetfall", "#record"),
     ("planetfall", "look. #command"),
     ("zork1", "go save"),
