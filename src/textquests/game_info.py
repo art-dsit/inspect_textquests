@@ -69,6 +69,9 @@ FILE_WORDS = ["save", "restore", "script", "unscript"]
 EXTRA_FILE_WORDS = {
     "moonmist": ["resume"],
     "seastalker": ["resume"],
+    # Not a file word: UNDO here crashes the process. Jericho's restore_undo() reads through
+    # a NULL pointer when no undo state has been saved. In wishbringer UNDO is a game verb.
+    "sherlock": ["undo"],
     "stationfall": ["rescue"],
     "witness": ["suspend", "pause", "continue", "resume"],
 }

@@ -233,6 +233,10 @@ def test_compressed_and_custom_reward_games(data_dir: Path) -> None:
 
 
 FILE_COMMANDS = [
+    # Reaching the interpreter, this one is a segfault
+    ("sherlock", "undo"),
+    ("sherlock", "please undo"),
+    ("sherlock", "look. undo"),
     ("planetfall", "#record"),
     ("planetfall", "look. #command"),
     ("zork1", "go save"),
@@ -246,6 +250,7 @@ FILE_COMMANDS = [
 ]
 # Upstream's blacklist matches only the start of the whole action, so these get through
 PASSED_THROUGH = [
+    ("wishbringer", "undo"),
     ("planetfall", "WAIT. SUPERBRIEF"),
     ("zork1", "look then superbrief"),
     ("zork1", "quit."),

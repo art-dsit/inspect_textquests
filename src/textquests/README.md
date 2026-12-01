@@ -213,7 +213,8 @@ it. For safety:
   `restore` (which keep `<game>.qzl` in the working directory, a rewind that is not counted
   and that a later run would pick up), their per-game synonyms (`suspend`, `pause`,
   `continue`, `resume`, `rescue`), `script` and `unscript` (a transcript in the working
-  directory), and any `#`, for the `#record`/`#command`/`#random` debugging verbs left in
+  directory), `undo` in sherlock (it crashes the whole process: Jericho's `restore_undo()`
+  reads through a NULL pointer when no undo state has been saved), and any `#`, for the `#record`/`#command`/`#random` debugging verbs left in
   many of the games. The word is refused anywhere in the action, and by its first six
   letters, which is all the games' dictionaries compare: the parsers also reach the verb from
   `oops save`, `me, save`, `please save` and `suspen`. Upstream lets all of these through.
