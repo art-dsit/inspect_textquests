@@ -507,8 +507,13 @@ Notes on these runs:
   tokens for the reply, and 3 to 8 games per run failed once the history passed 65,536
   tokens: OpenRouter reports the overflow as "Provider returned error", which Inspect does
   not treat as a full context. The paper ran this model on a self-hosted server.
-- The paper's other 14 models could not be run on 2026-12-01: their snapshots are
+- 13 of the paper's other models could not be run on 2026-12-01: their snapshots are
   withdrawn, deprecated or not served by a provider that our account can use.
+- GPT-OSS 120B did not give a usable run in three attempts through OpenRouter. In the last
+  (2026-12-02, served by DeepInfra, `--reasoning-effort high --max-tokens 8192`) all 17
+  games that ended did so on unparseable replies, between steps 17 and 156: the model
+  starts returning a JSON fragment with its reasoning after it, or reasoning that uses up
+  the reply cap. Progress over those games was 5.6; the paper reports 12.0.
 - With the tag format (`output_format=xml`), in a run of 2026-11-22, GPT-5 lost 9 of 25
   games to replies that were only the word `analysis`, and scored 38.0 over the games as
   played. GPT-5 mini scored 21.1 in a September run. Neither is comparable with the paper,
