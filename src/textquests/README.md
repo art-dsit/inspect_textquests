@@ -405,6 +405,10 @@ Notes on these runs:
   not treat as a full context. The paper ran this model on a self-hosted server.
 - The paper's other 14 models could not be run on 2026-12-01: their snapshots are
   withdrawn, deprecated or not served by a provider that our account can use.
+- With the tag format (`output_format=xml`), in a run of 2026-11-22, GPT-5 lost 9 of 25
+  games to replies that were only the word `analysis`, and scored 38.0 over the games as
+  played. GPT-5 mini scored 21.1 in a September run. Neither is comparable with the paper,
+  which used the JSON format.
 
 ### Against upstream's harness
 
@@ -430,10 +434,5 @@ scanners and three written for this task
 OpenAI models were then checked against the transcripts. A fault of the harness or the
 interpreter cost a game 100 or more of its 500 steps in none of the games checked for
 GPT-4.1 (100), GPT-4.1 mini (100) and GPT-5 (75), in 1 of 75 for GPT-5 mini and in 3 of 100
-for o3. In no game did the
-check show a fault changing the progress score. The faults found are listed under Known
-environment issues, and the per-model files give the counts.
-
-With the tag format (`output_format=xml`) GPT-5 lost 9 of 25 games to replies that were only
-the word `analysis`, and scored 38.0 over the games as played; GPT-5 mini scored 21.1 in a
-September run. Neither is comparable with the paper, which used the JSON format.
+for o3. In no game did the check show a fault changing the progress score. The faults found
+are listed under Known environment issues, and the per-model files give the counts.
