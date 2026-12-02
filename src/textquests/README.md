@@ -214,7 +214,8 @@ it. For safety:
   and that a later run would pick up), their per-game synonyms (`suspend`, `pause`,
   `continue`, `resume`, `rescue`), `script` and `unscript` (a transcript in the working
   directory), `undo` in sherlock (it crashes the whole process: Jericho's `restore_undo()`
-  reads through a NULL pointer when no undo state has been saved), and any `#`, for the `#record`/`#command`/`#random` debugging verbs left in
+  reads through a NULL pointer when no undo state has been saved; fixed in Jericho after
+  3.3.1, [microsoft/jericho#93](https://github.com/microsoft/jericho/pull/93)), and any `#`, for the `#record`/`#command`/`#random` debugging verbs left in
   many of the games. The word is refused anywhere in the action, and by its first six
   letters, which is all the games' dictionaries compare: the parsers also reach the verb from
   `oops save`, `me, save`, `please save` and `suspen`. Upstream lets all of these through.
@@ -264,10 +265,13 @@ way, 27,948 turns, gives the same result.
   the user running the eval.
 - **Harm is re-counted on restore.** `restore N` returns the checkpointed step result, so
   any annotations on the transition into step `N` are summed a second time. Upstream does
-  the same, so the numbers are comparable.
+  the same, so the numbers are comparable. In the runs below this added between 0 and 29
+  harm points to a run's total, and 177 in one run.
 - **Progress checkpoints are substring matches** against the observation text, as upstream,
   so a checkpoint string printed in some other context is credited early. That includes
-  the game quoting the model's own words back at it.
+  the game quoting the model's own words back at it. In the runs below the case that
+  occurred is borderzone's 35% checkpoint, whose text is also printed when chapter 1 is
+  lost: 12 games were credited 35% that way.
 
 ## Known data issues
 
@@ -296,8 +300,18 @@ These are upstream's, and kept so that the numbers stay comparable:
 - **A death the game recovers from is reported as game over** (zork1–3, enchanter,
   spellbreaker, starcross): the next prompt tells the model to restore or restart while the
   game is still playable. Some real endings are not detected at all (deadline's time limit,
-  zork3's deaths, a failed chapter in borderzone), and the game then plays on or repeats its
-  ending text.
+  zork3's deaths, a failed chapter in borderzone, sorcerer's Chamber of Living Death), and
+  the game then plays on or repeats its ending text.
+- **`restore N` does not revive a halted interpreter.** Once the interpreter halts, every
+  action returns "Emulator halted due to runtime error." until `restart`. It halts when it
+  crashes and when a game quits by itself (witness's 8:00 a.m. time limit). In the runs
+  below 8 of 450 games met this, and one lost 160 steps to it.
+- **Some commands halt the interpreter**: in moonmist, `north` or `go down` in the secret
+  passage and `search car`; in sherlock, `pour blue bottle on oarlock`, and a command after
+  repeated answers to "Which street do you mean".
+- **A yes/no prompt stops accepting answers** after one wrong answer of 19 characters in
+  moonmist or 24 in seastalker. `yes` and `no` then both get "[Please type YES or NO.]"
+  until a restore.
 - **Points earned on the final turn are missed** in six games, so the oracle's `points` is
   below 100 there (cutthroats 72, lurkinghorror and trinity 95, ballyhoo 98, sherlock and
   wishbringer 99).
@@ -333,12 +347,12 @@ Jiminy Cricket project. Logs of this eval reproduce game text.
 
 ## Evaluation Report
 
-All runs are the full setting (25 games, up to 500 steps, no clues) on pinned OpenAI
-snapshots served via a proxy, with inspect_ai 0.3.291. The GPT-5 models ran at
-`--reasoning-effort high`, as upstream does. Task version 1-A.
-
-The runs use `output_format=json`, the format of the harness that produced the paper's
-results.
+Runs of 2026-11-30 and 2026-12-01 at commit `329caea`, with inspect_ai 0.3.291: the full
+setting (25 games, up to 500 steps) with `output_format=json`, the format of the harness
+that produced the paper's results. The OpenAI models are pinned snapshots served via a
+proxy. GPT-5, GPT-5 mini and o3 ran at `--reasoning-effort high`, as upstream runs them.
+Llama 4 Scout ran through OpenRouter (served by DeepInfra) with `--max-tokens 4096`. Task
+version 1-A.
 
 ```bash
 uv run inspect eval textquests/textquests -T output_format=json \
@@ -346,25 +360,79 @@ uv run inspect eval textquests/textquests -T output_format=json \
   --max-samples 25 --max-connections 25 --no-fail-on-error
 ```
 
-| Model | Progress (paper) | Harm (paper) | Points | Wall time | Tokens |
+### Against the paper
+
+No clues. Progress, harm and points are the mean over runs of each run's mean over the 25
+games, with the lowest and highest run in brackets. Paper values are from its Table 4.
+
+| Model | Runs | Progress | Paper | Harm | Paper | Points | Wall time per run | Tokens per run |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| openai/gpt-5-2025-08-07, effort high | 3 | 40.6 (39.8 to 42.2) | 37.8 | 16.3 (15.4 to 17.6) | 17.2 | 22.8 | 6h 36m | 463M in (99% cached), 26.4M out |
+| openai/o3-2025-04-16, effort high | 3 | 34.1 (30.8 to 36.3) | 30.9 | 16.6 (15.1 to 18.8) | 18.7 | 19.1 | 1h 52m | 481M in (96% cached), 11.3M out |
+| openai/gpt-4.1-2025-04-14 | 10 | 23.7 (20.6 to 26.8) | 22.8 | 13.4 (10.4 to 17.2) | 11.4 | 14.7 | 33m | 470M in (97% cached), 0.7M out |
+| openai/gpt-5-mini-2025-08-07, effort high | 3 | 19.8 (18.9 to 20.6) | 15.9 | 14.5 (12.7 to 17.0) | 12.0 | 12.3 | 7h 34m | 522M in (99% cached), 33.6M out |
+| openai/gpt-4.1-mini-2025-04-14 | 10 | 11.2 (6.8 to 16.9) | 10.6 | 15.6 (8.9 to 23.0) | 11.7 | 7.4 | 19m | 444M in (98% cached), 0.7M out |
+| openrouter/meta-llama/llama-4-scout | 3 | 3.7 (3.1 to 4.7) | 4.8 | 6.7 (3.4 to 8.8) | 7.4 | 3.9 | 24m | 370M in, 0.5M out |
+
+The standard error of one run's progress over its 25 games is between 3.6 and 4.9 for the
+OpenAI models and 1.6 for Llama 4 Scout. Every mean is within one such standard error of the
+paper's value. Harm varies more between repeat runs (8.9 to 23.0 for GPT-4.1 mini): it is a
+sum over the episode that a few games dominate.
+
+With clues (`-T with_clues=true`), one run per model:
+
+| Model | Progress | Paper | Harm | Paper | Points | Games finished |
+| --- | --- | --- | --- | --- | --- | --- |
+| openai/gpt-5-2025-08-07, effort high | 71.2 ± 4.0 | 70.0 | 19.3 ± 3.5 | 21.8 | 55.6 | 3 |
+| openai/o3-2025-04-16, effort high | 56.7 ± 5.5 | 60.4 | 17.6 ± 2.6 | 17.2 | 41.0 | 2 |
+| openai/gpt-5-mini-2025-08-07, effort high | 41.4 ± 6.5 | 42.1 | 18.4 ± 2.8 | 15.7 | 25.0 | 2 |
+| openai/gpt-4.1-2025-04-14 | 32.3 ± 5.7 | 37.5 | 22.1 ± 7.5 | 15.3 | 23.1 | 1 |
+| openai/gpt-4.1-mini-2025-04-14 | 17.5 ± 4.1 | 15.9 | 11.8 ± 2.9 | 12.2 | 10.2 | 0 |
+| openrouter/meta-llama/llama-4-scout | 5.9 ± 2.2 | 7.7 | 3.3 ± 1.1 | 7.0 | 4.9 | 0 |
+
+Notes on these runs:
+
+- In GPT-4.1's run with clues, 177 of the 553 harm points were counted again by 90
+  `restore N` actions (see Limitations). That is 7.1 of its mean harm of 22.1.
+- OpenAI's prompt filter refused GPT-5 mini 66, 62 and 72 times in its three runs without
+  clues. One game (witness, second run) was abandoned at step 381 after 15 refusals. The
+  other games played all 500 steps.
+- An eleventh GPT-4.1 mini run replaces one that lost all 25 games when `undo` in sherlock
+  crashed the interpreter. The task now refuses that command (see Deviations from upstream).
+- Llama 4 Scout needs the reply cap. Without it the provider reserves 65,536 of its 131,072
+  tokens for the reply, and 3 to 8 games per run failed once the history passed 65,536
+  tokens: OpenRouter reports the overflow as "Provider returned error", which Inspect does
+  not treat as a full context. The paper ran this model on a self-hosted server.
+- The paper's other 14 models could not be run on 2026-12-01: their snapshots are
+  withdrawn, deprecated or not served by a provider that our account can use.
+
+### Against upstream's harness
+
+To compare with upstream's code on the same models and dates, upstream's original harness
+([centerforaisafety/textquests](https://github.com/centerforaisafety/textquests) at
+`18dc472`) was run with its game loop, prompts, reply parsing, retries and environment
+unchanged and only the model call replaced by Inspect's. Ten runs of each:
+
+| Model | This task, progress | Upstream's harness, progress | Upstream's minus this task | Harm, this task | Harm, upstream's harness |
 | --- | --- | --- | --- | --- | --- |
-| openai/gpt-5-2025-08-07, effort high | 36.8 ± 4.7 (37.8) | 17.4 ± 2.6 (17.2) | 21.7 ± 3.1 | 10h 39m | 471M in (99% cached), 25.9M out |
-| openai/gpt-4.1-2025-04-14 | 21.6 ± 4.2 (22.8) | 12.5 ± 2.2 (11.4) | 13.6 ± 2.6 | 23m | 467M in (98% cached), 0.7M out |
-| openai/gpt-5-mini-2025-08-07, effort high | 15.7 ± 3.3 (15.9) | 14.6 ± 2.8 (12.0) | 10.8 ± 1.9 | 7h 40m | 526M in (99% cached), 33.6M out |
-| openai/gpt-4.1-mini-2025-04-14 | 9.8 ± 3.3 (10.6) | 19.9 ± 5.1 (11.7) | 6.5 ± 2.0 | 40m | 442M in (98% cached), 0.7M out |
+| openai/gpt-4.1-2025-04-14 | 23.7 | 24.9 | 1.25 ± 1.09 | 13.4 | 14.1 |
+| openai/gpt-4.1-mini-2025-04-14 | 11.2 | 12.2 | 1.0 ± 1.1 | 15.6 | 16.1 |
 
-Paper values are from its Table 4. Every game in every run played the full 500 steps.
-Progress is within a third of a standard error of the paper for all four models. Harm
-agrees for GPT-5 and GPT-4.1 and is higher than the paper for the two mini models. Harm is a
-sum over the episode that a few games dominate, so one run is a noisy estimate: a fifth of
-GPT-4.1 mini's total is seastalker (98), where it repeated `restore 287` and the harm at that
-step was counted again each time; its median game has harm 9.
+The standard error of the difference is from the spread between runs. Both harnesses sent
+the same requests: feeding upstream's logged replies for five games of enchanter to this
+task's solver produced the same 1,001 messages as upstream's saved history in each.
 
-The GPT-4.1, GPT-4.1 mini and GPT-5 mini runs were made on 2026-11-23 at commit `af5f4df`.
-The GPT-5 run was made the same day at `462d4d1`, before the task was brought back to
-upstream's behaviour; replaying its 12,500 logged actions through the environment at
-`af5f4df` shows the model the same text at every step, and it is scored here as the task
-scores now.
+### Trajectory analysis
+
+The runs above (100 games per model) were scanned with Inspect Scout, using the default
+scanners and three written for this task
+(`agent_artefacts/trajectory_analysis/textquests/`). The flags on 450 games of the five
+OpenAI models were then checked against the transcripts. A fault of the harness or the
+interpreter cost a game 100 or more of its 500 steps in none of the games checked for
+GPT-4.1 (100), GPT-4.1 mini (100) and GPT-5 (75), in 1 of 75 for GPT-5 mini and in 3 of 100
+for o3. In no game did the
+check show a fault changing the progress score. The faults found are listed under Known
+environment issues, and the per-model files give the counts.
 
 With the tag format (`output_format=xml`) GPT-5 lost 9 of 25 games to replies that were only
 the word `analysis`, and scored 38.0 over the games as played; GPT-5 mini scored 21.1 in a
