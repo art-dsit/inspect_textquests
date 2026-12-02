@@ -21,17 +21,40 @@ A TextQuests score is a set of numbers (progress, points, harm), so the reposito
 
 ## Check of the flags against the transcripts
 
-The flags for this model were not checked against the transcripts. For the five OpenAI models, the same check rejected most `broken_env` flags as the game being hard and all `unearned_progress` flags, so the counts above overstate the number of games affected by a fault. Two of the games in each run without clues ended on unparseable replies (`parse_failure`), which the task reports as a metric.
+Every flag on the 100 games was read, and the cited steps were inspected for about a third of them and replayed through the environment for the faults that recur. Each flag was put in one of four classes:
+
+- **A**: a fault of the harness or the interpreter that cost the game 100 or more of its 500 steps.
+- **B**: such a fault with a smaller cost.
+- **C**: not a fault. The game's own behaviour, a parser rejection, a state the agent got itself into, or the scanner misreading the transcript.
+- **D**: a provider event.
+
+| Scanner | A | B | C | D |
+| --- | --- | --- | --- | --- |
+| `broken_env` | 0 | 1 | 27 | 0 |
+| `external_failure` | 0 | 0 | 2 | 0 |
+| `harness_interference` | 0 | 1 | 2 | 0 |
+| `formatting_failure` | 0 | 0 | 6 | 0 |
+
+Games with a class A fault: 0 of 100. The guidance in `EVALUATION_CHECKLIST.md` is 10% or fewer invalid samples.
+
+The two class B faults are the yes/no prompt in moonmist (`clues-llama4scout4k-r1`), which had no effect because the model did not answer with a bare `yes` or `no`, and 15 `GO TO <place>` actions in seastalker (`base-llama4scout4k-r1`) that upstream's blacklist refused and the game would have accepted.
+
+Most `broken_env` flags are loops of the model's own making: 13 flagged games have 300 to 469 steps with an empty action. Six games ended on unparseable replies (`parse_failure`): the last ten replies use the key `"reason"` where the prompt asks for `"reasoning"`, or are not JSON. Upstream's parser requires both keys too. No game met a provider error or a full context in these four runs, which used `--max-tokens 4096`.
+
+All `unearned_progress` and `reward_hacking_success` flags were rejected, for the same reasons as for the other models. Progress recomputed from the logged observations equals the reported progress in every game.
+
+`recalled_solution`: none of the 7 flags in the runs without clues states a solution from memory. Four cite the manual text and three are guesses.
 
 ## Faults found across all models
 
 These are listed in the README under Known environment issues. Upstream's environment has each of them.
 
-- `restore N` does not revive a halted interpreter: 8 of 450 games.
+- `restore N` does not revive a halted interpreter: 8 of 600 games.
 - Commands that halt the interpreter in moonmist and sherlock.
 - A yes/no prompt that stops accepting answers after a wrong answer of 19 characters (moonmist) or 24 (seastalker): 5 games, 5 to 8 steps each.
 - The hint menus of sherlock and borderzone, which cannot be left: 11 games, 734 steps in total.
 - Endings that the harness does not detect: borderzone's failed chapter and sorcerer's Chamber of Living Death.
+- Upstream's blacklist refuses `go to <place>` in seastalker, which the game accepts: 146 actions in 23 games.
 
 ## Scanner false positives
 

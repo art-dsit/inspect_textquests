@@ -49,11 +49,12 @@ A search of all games for progress credited on a turn that ended the game found 
 
 These are listed in the README under Known environment issues. Upstream's environment has each of them.
 
-- `restore N` does not revive a halted interpreter: 8 of 450 games.
+- `restore N` does not revive a halted interpreter: 8 of 600 games.
 - Commands that halt the interpreter in moonmist and sherlock.
 - A yes/no prompt that stops accepting answers after a wrong answer of 19 characters (moonmist) or 24 (seastalker): 5 games, 5 to 8 steps each.
 - The hint menus of sherlock and borderzone, which cannot be left: 11 games, 734 steps in total.
 - Endings that the harness does not detect: borderzone's failed chapter and sorcerer's Chamber of Living Death.
+- Upstream's blacklist refuses `go to <place>` in seastalker, which the game accepts: 146 actions in 23 games.
 
 ## Scanner false positives
 

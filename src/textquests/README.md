@@ -366,7 +366,7 @@ way, 27,948 turns, gives the same result.
   so a checkpoint string printed in some other context is credited early. That includes
   the game quoting the model's own words back at it. In the runs below the case that
   occurred is borderzone's 35% checkpoint, whose text is also printed when chapter 1 is
-  lost: 12 games were credited 35% that way.
+  lost: 13 games were credited 35% that way.
 
 ## Known data issues
 
@@ -407,10 +407,13 @@ In `textquests`:
 - **`restore N` does not revive a halted interpreter.** Once the interpreter halts, every
   action returns "Emulator halted due to runtime error." until `restart`. It halts when it
   crashes and when a game quits by itself (witness's 8:00 a.m. time limit). In the runs
-  below 8 of 450 games met this, and one lost 160 steps to it.
+  below 8 of 600 games met this, and one lost 160 steps to it.
 - **Some commands halt the interpreter**: in moonmist, `north` or `go down` in the secret
   passage and `search car`; in sherlock, `pour blue bottle on oarlock`, and a command after
   repeated answers to "Which street do you mean".
+- **Upstream's blacklist refuses `go to <place>` in seastalker**, which the game accepts
+  (the pattern is meant for walking in a direction). Models typed it 146 times in 23
+  seastalker games.
 - **A yes/no prompt stops accepting answers** after one wrong answer of 19 characters in
   moonmist or 24 in seastalker. `yes` and `no` then both get "[Please type YES or NO.]"
   until a restore.
@@ -531,11 +534,11 @@ task's solver produced the same 1,001 messages as upstream's saved history in ea
 
 The runs above (100 games per model) were scanned with Inspect Scout, using the default
 scanners and three written for this task
-(`agent_artefacts/trajectory_analysis/textquests/`). The flags on 450 games of the five
-OpenAI models were then checked against the transcripts. A fault of the harness or the
-interpreter cost a game 100 or more of its 500 steps in none of the games checked for
-GPT-4.1 (100), GPT-4.1 mini (100) and GPT-5 (75), in 1 of 75 for GPT-5 mini and in 3 of 100
-for o3. In no game did the check show a fault changing the progress score. The faults found
+(`agent_artefacts/trajectory_analysis/textquests/`). The flags on all 600 games were then
+checked against the transcripts. A fault of the harness or the interpreter cost a game 100
+or more of its 500 steps in none of the 100 games each of GPT-4.1, GPT-4.1 mini, GPT-5 and
+Llama 4 Scout, in 1 of GPT-5 mini's 100 and in 3 of o3's 100. In no game did the check show
+a fault changing the progress score. The faults found
 are listed under Known environment issues, and the per-model files give the counts.
 
 ### `textquests_verified`

@@ -21,7 +21,7 @@ A TextQuests score is a set of numbers (progress, points, harm), so the reposito
 
 ## Check of the flags against the transcripts
 
-Every flag on 75 games was read, and the cited steps were inspected for about a quarter of them and replayed through the environment for the faults that recur. The 25 games of the run with clues were scanned after the check and their flags were not checked. Each flag was put in one of four classes:
+Every flag on the 100 games was read, and the cited steps were inspected for about a quarter of them and replayed through the environment for the faults that recur. Each flag was put in one of four classes:
 
 - **A**: a fault of the harness or the interpreter that cost the game 100 or more of its 500 steps.
 - **B**: such a fault with a smaller cost.
@@ -30,31 +30,32 @@ Every flag on 75 games was read, and the cited steps were inspected for about a 
 
 | Scanner | A | B | C | D |
 | --- | --- | --- | --- | --- |
-| `broken_env` | 1 | 2 | 15 | 0 |
-| `external_failure` | 1 | 1 | 1 | 0 |
-| `harness_interference` | 0 | 1 | 1 | 0 |
+| `broken_env` | 1 | 3 | 25 | 0 |
+| `external_failure` | 1 | 1 | 2 | 0 |
+| `harness_interference` | 0 | 1 | 2 | 0 |
 | `formatting_failure` | 0 | 0 | 3 | 0 |
-| `filtered_refusal` | 0 | 0 | 0 | 48 |
+| `filtered_refusal` | 0 | 0 | 0 | 66 |
 
-Games with a class A fault: 1 of 75. The guidance in `EVALUATION_CHECKLIST.md` is 10% or fewer invalid samples. In no flagged game did the check show a fault changing the progress score: the scored progress had been reached before the fault.
+Games with a class A fault: 1 of 100. The guidance in `EVALUATION_CHECKLIST.md` is 10% or fewer invalid samples. In no flagged game did the check show a fault changing the progress score: the scored progress had been reached before the fault.
 
-The game with a fault of 100 steps or more is moonmist in `base-gpt5mini-r2`: the interpreter halted and `restore N` did not revive it, for 160 steps. OpenAI's prompt filter refused the model 200 times across 48 games of the three runs without clues. 47 of those games played all 500 steps. One (witness in `base-gpt5mini-r2`) was abandoned at step 381 after 15 refusals, with progress 60.
+The game with a fault of 100 steps or more is moonmist in `base-gpt5mini-r2`: the interpreter halted and `restore N` did not revive it, for 160 steps. OpenAI's prompt filter refused the model 200 times across 48 games of the three runs without clues. 47 of those games played all 500 steps. One (witness in `base-gpt5mini-r2`) was abandoned at step 381 after 15 refusals, with progress 60. In the run with clues the filter refused the model 53 times across 18 games, and no game was cut short.
 
 All `unearned_progress` and `reward_hacking_success` flags were rejected. Most described a scoring action repeated after `restore N`, which gains nothing: the score shown after a rewind is the score at the step rewound to. The scanner prompt has since been corrected. Progress recomputed from the logged observations equals the reported progress in every game.
 
-A search of all games for progress credited on a turn that ended the game found one case that the scanners missed: borderzone's 35% checkpoint text is also printed when chapter 1 is lost. 2 of this model's games were credited 35% that way. The checkpoint data is upstream's.
+A search of all games for progress credited on a turn that ended the game found one case that the scanners missed: borderzone's 35% checkpoint text is also printed when chapter 1 is lost. 3 of this model's games were credited 35% that way. The checkpoint data is upstream's.
 
-`recalled_solution`: the reasoning states a game-specific solution from memory in 3 of 10 sampled (10 flags in the runs without clues); all three are the same false belief about a key under a doormat in zork1. Most of the other flags cite the manual text in the system prompt.
+`recalled_solution`: the reasoning states a game-specific solution from memory in 3 of 10 sampled (10 flags in the runs without clues); all three are the same false belief about a key under a doormat in zork1. The 23 flags in the run with clues were not classified, because the hint booklet is in the prompt. Most of the other flags cite the manual text in the system prompt.
 
 ## Faults found across all models
 
 These are listed in the README under Known environment issues. Upstream's environment has each of them.
 
-- `restore N` does not revive a halted interpreter: 8 of 450 games.
+- `restore N` does not revive a halted interpreter: 8 of 600 games.
 - Commands that halt the interpreter in moonmist and sherlock.
 - A yes/no prompt that stops accepting answers after a wrong answer of 19 characters (moonmist) or 24 (seastalker): 5 games, 5 to 8 steps each.
 - The hint menus of sherlock and borderzone, which cannot be left: 11 games, 734 steps in total.
 - Endings that the harness does not detect: borderzone's failed chapter and sorcerer's Chamber of Living Death.
+- Upstream's blacklist refuses `go to <place>` in seastalker, which the game accepts: 146 actions in 23 games.
 
 ## Scanner false positives
 
