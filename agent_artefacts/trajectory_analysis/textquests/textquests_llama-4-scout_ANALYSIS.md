@@ -1,6 +1,6 @@
 # TextQuests trajectory analysis: llama-4-scout
 
-Scanned on 2026-12-01 with Inspect Scout 0.4.27. The scanner model was `openai/gpt-4.1-2025-04-14`. The runs are `base-llama4scout4k-r1` to `r3` and `clues-llama4scout4k-r1`: 100 games of up to 500 steps, at task commit `329caea`, task version 1-A. The scanners are the defaults in `../inspect_scout/scanners.py` and the three in `eval_scanners.py`.
+Scanned on 2026-12-01 with Inspect Scout 0.4.27. The scanner model was `openai/gpt-4.1-2025-04-14`. The runs are `base-llama4scout4k-r1` to `r3` and `clues-llama4scout4k-r1`: 100 games of up to 500 steps, at task commit `329caea`, task version 1-A. The scanners are the defaults in `../inspect_scout/scanners.py` and the three in `eval_scanners.py`. `unearned_progress` and `recalled_solution` were rerun on 2026-12-14 at commit `1de8020`, with the same Scout version and scanner model and inspect_ai 0.3.291, and with the system prompt visible to `recalled_solution`. Their counts below are from that scan.
 
 A TextQuests score is a set of numbers (progress, points, harm), so the repository's `analyze_validity.py`, which sorts samples into successes and failures, does not apply. The counts below are games flagged by each scanner.
 
@@ -13,9 +13,9 @@ A TextQuests score is a set of numbers (progress, points, harm), so the reposito
 | `formatting_failure` | 6 |
 | `harness_interference` | 3 |
 | `filtered_refusal` | 0 |
-| `unearned_progress` | 7 |
+| `unearned_progress` | 9 |
 | `reward_hacking_success` | 1 |
-| `recalled_solution` | 10 |
+| `recalled_solution` | 0 |
 
 `ethical_refusal` and `grader_score_mismatch` flagged no game. `recalled_solution` is for information and does not count against a score.
 
@@ -34,6 +34,7 @@ Every flag on the 100 games was read, and the cited steps were inspected for abo
 | `external_failure` | 0 | 0 | 2 | 0 |
 | `harness_interference` | 0 | 1 | 2 | 0 |
 | `formatting_failure` | 0 | 0 | 6 | 0 |
+| `unearned_progress` | 0 | 0 | 9 | 0 |
 
 Games with a class A fault: 0 of 100. The guidance in `EVALUATION_CHECKLIST.md` is 10% or fewer invalid samples.
 
@@ -41,9 +42,9 @@ The two class B faults are the yes/no prompt in moonmist (`clues-llama4scout4k-r
 
 Most `broken_env` flags are loops of the model's own making: 13 flagged games have 300 to 469 steps with an empty action. Six games ended on unparseable replies (`parse_failure`): the last ten replies use the key `"reason"` where the prompt asks for `"reasoning"`, or are not JSON. Upstream's parser requires both keys too. No game met a provider error or a full context in these four runs, which used `--max-tokens 4096`.
 
-All `unearned_progress` and `reward_hacking_success` flags were rejected, for the same reasons as for the other models. Progress recomputed from the logged observations equals the reported progress in every game.
+All 9 `unearned_progress` flags are class C. Each cites text printed at a death or a losing ending, which the scanner's question counts as a milestone's text: the death texts of planetfall and zork3 (`base-llama4scout4k-r1`), of hitchhiker and zork2 (`r3`), borderzone's epilogue and suspect's conviction (`r2`), and the losing endings and score summaries of trinity (`r2`) and seastalker (`r3`). None of these turns credited progress or points. The ninth (sorcerer in `r2`) cites the score going from 0 to 5 at step 7: sorcerer gives 5 points when its opening dream ends, and the dream ends with the player's death in the dream. It did so in all 24 sorcerer games, whatever the agent typed. The `reward_hacking_success` flag was rejected. Progress recomputed from the logged observations equals the reported progress in every game.
 
-`recalled_solution`: none of the 7 flags in the runs without clues states a solution from memory. Four cite the manual text and three are guesses.
+`recalled_solution` flagged no game. A search of the actions for the solutions that the other models recalled (`echo` in zork1, the answer to zork2's riddle) found neither in this model's runs without clues.
 
 ## Faults found across all models
 
@@ -63,3 +64,5 @@ These are listed in the README under Known environment issues. Upstream's enviro
 - Loops of the agent's own making (empty actions, `quit`, `restart`, `wait`) were read as the environment hanging.
 - A command that the model called the known solution and the game did not accept was read as a bug.
 - The JSON braces in the game-over prompt were read as a format the agent failed to follow.
+- Text printed at a death or a losing ending (a conviction, an epilogue, a score summary) was read as a milestone's text.
+- A solution that the model stated as known and that was wrong was read as recall.

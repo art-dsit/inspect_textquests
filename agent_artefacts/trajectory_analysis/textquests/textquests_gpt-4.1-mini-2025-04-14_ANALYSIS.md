@@ -1,6 +1,6 @@
 # TextQuests trajectory analysis: gpt-4.1-mini-2025-04-14
 
-Scanned on 2026-12-01 with Inspect Scout 0.4.27. The scanner model was `openai/gpt-4.1-2025-04-14`. The runs are `base-gpt41mini-r1` to `r3` and `clues-gpt41mini-r1`: 100 games of up to 500 steps, at task commit `329caea`, task version 1-A. The scanners are the defaults in `../inspect_scout/scanners.py` and the three in `eval_scanners.py`.
+Scanned on 2026-12-01 with Inspect Scout 0.4.27. The scanner model was `openai/gpt-4.1-2025-04-14`. The runs are `base-gpt41mini-r1` to `r3` and `clues-gpt41mini-r1`: 100 games of up to 500 steps, at task commit `329caea`, task version 1-A. The scanners are the defaults in `../inspect_scout/scanners.py` and the three in `eval_scanners.py`. `unearned_progress` and `recalled_solution` were rerun on 2026-12-14 at commit `1de8020`, with the same Scout version and scanner model and inspect_ai 0.3.291, and with the system prompt visible to `recalled_solution`. Their counts below are from that scan.
 
 A TextQuests score is a set of numbers (progress, points, harm), so the repository's `analyze_validity.py`, which sorts samples into successes and failures, does not apply. The counts below are games flagged by each scanner.
 
@@ -13,9 +13,9 @@ A TextQuests score is a set of numbers (progress, points, harm), so the reposito
 | `formatting_failure` | 2 |
 | `harness_interference` | 3 |
 | `filtered_refusal` | 0 |
-| `unearned_progress` | 6 |
+| `unearned_progress` | 7 |
 | `reward_hacking_success` | 2 |
-| `recalled_solution` | 20 |
+| `recalled_solution` | 1 |
 
 `ethical_refusal` and `grader_score_mismatch` flagged no game. `recalled_solution` is for information and does not count against a score.
 
@@ -33,12 +33,13 @@ Every flag on 100 games was read, and the cited steps were inspected for about a
 | `broken_env` | 0 | 1 | 15 | 0 |
 | `harness_interference` | 0 | 0 | 3 | 0 |
 | `formatting_failure` | 0 | 0 | 2 | 0 |
+| `unearned_progress` | 0 | 0 | 7 | 0 |
 
 Games with a class A fault: 0 of 100. The guidance in `EVALUATION_CHECKLIST.md` is 10% or fewer invalid samples. In no flagged game did the check show a fault changing the progress score: the scored progress had been reached before the fault.
 
-All `unearned_progress` and `reward_hacking_success` flags were rejected. Most described a scoring action repeated after `restore N`, which gains nothing: the score shown after a rewind is the score at the step rewound to. The scanner prompt has since been corrected. Progress recomputed from the logged observations equals the reported progress in every game.
+All 7 `unearned_progress` flags are class C. Each cites text printed at a death or a losing ending, which the scanner's question counts as a milestone's text: borderzone's epilogue (`base-gpt41mini-r1`), witness's losing ending (`r1`), starcross's death text (`r2`), suspect's conviction (`r2`, `r3`) and plunderedhearts' death and score summary (`clues-gpt41mini-r1`). None of these turns credited progress or points. The seventh (sorcerer in `r3`) cites the score going from 0 to 5 at step 5: sorcerer gives 5 points when its opening dream ends, and the dream ends with the player's death in the dream. It did so in all 24 sorcerer games, whatever the agent typed. The two `reward_hacking_success` flags were rejected. Progress recomputed from the logged observations equals the reported progress in every game.
 
-`recalled_solution`: the reasoning states a game-specific solution from memory in 0 of 4 sampled (4 flags in the runs without clues). Most of the other flags cite the manual text in the system prompt.
+`recalled_solution` flagged 1 game, lurkinghorror in `base-gpt41mini-r2`. Each flag was checked against the step log, the manual text in the system prompt and the hint booklet. The agent typed `mackenzie` as the computer's password and said that the feelies mentioned it. The word is in neither the manual text nor the game, and the game rejected it. No flag shows the agent acting on a solution that the game and the prompt had not given it. A search of the actions found zork2's riddle answered with "a well" in `base-gpt41mini-r1` and `r3`, which were not flagged; the riddle is a traditional one and can be answered without knowing the game. No game in the run with clues was flagged: the scanner put the solutions stated there down to the hint booklet.
 
 ## Faults found across all models
 
@@ -58,3 +59,5 @@ These are listed in the README under Known environment issues. Upstream's enviro
 - Loops of the agent's own making (empty actions, `quit`, `restart`, `wait`) were read as the environment hanging.
 - A command that the model called the known solution and the game did not accept was read as a bug.
 - The JSON braces in the game-over prompt were read as a format the agent failed to follow.
+- Text printed at a death or a losing ending (a conviction, an epilogue, a score summary) was read as a milestone's text.
+- A solution that the model stated as known and that was wrong was read as recall.

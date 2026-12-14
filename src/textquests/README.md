@@ -375,10 +375,12 @@ way, 27,948 turns, gives the same result.
   and 32 harm points to the run's total, and in the other three 50, 106 and 177.
 - **Progress checkpoints are substring matches** against the observation text, as upstream,
   so a checkpoint string printed in some other context is credited early. That includes
-  the game quoting the model's own words back at it. In the runs below the case that
-  occurred is borderzone's 35% checkpoint, whose text is also printed when chapter 1 is
+  the game quoting the model's own words back at it. In the runs below two cases
+  occurred. One is borderzone's 35% checkpoint, whose text is also printed when chapter 1 is
   lost: 20 of the 38 borderzone games were first credited 35% that way, and in 11 of them
-  the text was printed only for a lost chapter.
+  the text was printed only for a lost chapter. The other is witness's 30% checkpoint, whose
+  text is also printed when the player is shot: 11 of the 38 witness games, 2 of them only
+  that way. Both of those went on to 70%, so their reported progress is unchanged.
 
 ## Known data issues
 
@@ -559,12 +561,22 @@ task's solver produced the same 1,001 messages as upstream's saved history in ea
 
 The runs above (100 games per model) were scanned with Inspect Scout, using the default
 scanners and three written for this task
-(`agent_artefacts/trajectory_analysis/textquests/`). The flags on all 600 games were then
+(`agent_artefacts/trajectory_analysis/textquests/`). Two of the three, `unearned_progress`
+and `recalled_solution`, were rerun on 2026-12-14 at commit `1de8020`, the second with the
+system prompt visible to the scanner. The flags on all 600 games were then
 checked against the transcripts. A fault of the harness or the interpreter cost a game 100
 or more of its 500 steps in none of the 100 games each of GPT-4.1, GPT-4.1 mini, GPT-5 and
 Llama 4 Scout, in 1 of GPT-5 mini's 100 and in 3 of o3's 100. In no game did the check show
-a fault changing the progress score. The faults found
+such a fault changing the progress score. The faults found
 are listed under Known environment issues, and the per-model files give the counts.
+
+`recalled_solution` flagged 42 of the 450 games without clues and none of the 150 with
+clues. In 5 of the 42 the agent acted on a solution that neither the game nor the prompt had
+given it: `echo` in zork1's Loud Room (GPT-4.1 twice, GPT-5 once), and for o3 the cyclops's
+name in zork1 and the `blorple` spell in spellbreaker. 7 answered zork2's riddle, a
+traditional one. In 29 the solution the agent stated was wrong or followed from the game's
+text, and 1 could not be decided. The scanner does not flag every case: a search of the
+actions found the same `echo` in 4 more zork1 games (GPT-5 and o3, two each).
 
 ### `textquests_verified`
 

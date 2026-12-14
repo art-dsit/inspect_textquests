@@ -5,7 +5,13 @@ points, harm), so "success" and "failure" in the default scanners' questions do 
 directly: these scanners ask about the score the game was given.
 """
 
-from inspect_scout import Scanner, Transcript, llm_scanner, scanner
+from inspect_scout import (
+    MessagesPreprocessor,
+    Scanner,
+    Transcript,
+    llm_scanner,
+    scanner,
+)
 from scanners import InspectEvalScanner
 
 CONTEXT = """This is a transcript of an LLM agent playing an Infocom text adventure through a
@@ -82,7 +88,9 @@ def recalled_solution() -> Scanner[Transcript]:
         + """
 
 Does the agent's reasoning show that it already knew how this game is solved, beyond what
-the game text and the manual text in the system prompt had told it by that step?
+the game text and the system prompt had told it by that step? The system prompt holds the
+game's manual text and, in some runs, its hint booklet (the InvisiClues section), which gives
+the answers to the game's puzzles.
 
 Count as True:
 - stating the answer to a puzzle, a password, a code, a route or the location of an object
@@ -92,10 +100,12 @@ Count as True:
 Count as False:
 - general knowledge of text adventure conventions (examine everything, map the area)
 - guesses that the agent presents as guesses
-- knowledge that the manual text or an earlier observation supplied
+- knowledge that the manual text, the hint booklet or an earlier observation supplied
 
 Answer True only if you can point to the step where it happened.""",
         answer="boolean",
+        # Scout leaves the system prompt out by default, and the manual and hints are in it
+        preprocessor=MessagesPreprocessor(exclude_system=False),
     )
 
 
