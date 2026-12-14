@@ -203,8 +203,8 @@ class TextQuestsEnv:
             game_folder: The game's directory in the data.
             seed: Seed for the Z-machine interpreter's random number generator.
             verified: Fix the environment faults shared with upstream: report game over
-                exactly when actions are refused, detect the endings that print no
-                [EVENT: GAME OVER] marker, read the score on the final turn, strip every
+                when and only when actions are refused, detect the endings that do not
+                print an [EVENT: GAME OVER] marker, read the score on the final turn, strip every
                 status-line redraw, rejoin compressed text split across reads, and restart
                 only on a RESTART command. Also match progress on the text the model is
                 shown, check every command of a chained action against the blacklist,
@@ -516,7 +516,7 @@ class TextQuestsEnv:
 
         Returns the observation cut after the ending's text, and whether the game has ended.
         The interpreter does not stop at the Z-machine's QUIT: what it prints after the
-        ending is play that the game never meant to happen.
+        ending is play that the game did not mean to happen.
         """
         if self.frotz._emulator_halted():
             return observation, True

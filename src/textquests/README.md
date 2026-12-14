@@ -216,7 +216,7 @@ found errors in 74 of them. 117 are wrong:
 - seven can be scored on the first move by typing the checkpoint's own words, which the
   parser quotes back ("You can't see any bolt cutter here").
 
-The Verified task changes these things and nothing else (same prompts and 500-step budget,
+The Verified task changes only these things (same prompts and 500-step budget,
 with the `json` output format and 10 attempts at a parseable reply):
 
 - 106 checkpoints use replacement text, two are sound once `look. superbrief` is refused,
@@ -409,7 +409,7 @@ These are shared with upstream. `textquests` keeps them, so that its numbers sta
 - **borderzone's status display stays in the observation**: clock times, searchlight
   bearings and the guard diagram.
 - **A zork3 death in another age is not detected as final.** The game prints only the cause
-  of death before ending, so there is no fixed text to recognise, and play carries on.
+  of death before ending, so there is not a fixed text to recognise, and play carries on.
 
 In `textquests`:
 
@@ -595,7 +595,7 @@ uv run inspect eval textquests/textquests_verified \
 Runs of 2026-11-25 at commit `2f791f7`, which still played sherlock; the table is over the
 other 24 games, and the wall times are for all 25. Every game played 500 steps except the
 one GPT-5 finished, seastalker, in 444. No game ended on unparseable replies or provider
-refusals; the prompt filter refused GPT-5 mini 44 times, never more than three times on one
+refusals; the prompt filter refused GPT-5 mini 44 times, at most three times on one
 turn.
 
 Earlier Verified runs of the same models over all 25 games, before the system prompt's

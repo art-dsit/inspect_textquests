@@ -7,8 +7,8 @@ wrong action or a losing ending (false positive), or a legitimate way of reachin
 prints something else (false negative). Epoch AI's review of the benchmark
 (https://epoch.ai/benchmarks/textquests/review) found many of these first.
 
-REPLACEMENTS gives, per game and checkpoint percentage, the strings that count instead of the
-original: any one of them is enough. DROPPED lists checkpoints for which no text in the game
+REPLACEMENTS gives, per game and checkpoint percentage, the strings that replace the
+original: any one of them is enough. DROPPED lists checkpoints for which the game does not have text that
 separates reaching the milestone from not reaching it. The 0% "game has started" checkpoints
 are left out as well. Every replacement is covered by replay cases in
 tests/textquests/verified_cases.json.
