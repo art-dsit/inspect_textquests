@@ -40,6 +40,9 @@ These are upstream's, and kept so that the numbers stay comparable:
   same line. borderzone's status display (clock times, searchlight bearings, the guard
   diagram) stays in every observation.
   [[05](../../upstream_reports/05-status-lines-and-compressed-text.md)]
+- **trinity's yes/no prompt reaches the model as `[RIDX:`**, and the next observation
+  starts with ` 64]`: the interpreter holds back the last word of the compressed string.
+  [[05](../../upstream_reports/05-status-lines-and-compressed-text.md)]
 - **Any action containing the word `restart` restarts the game**, without the game's own
   confirmation. [[06](../../upstream_reports/06-restart-substring.md)]
 - **Progress is credited from the raw interpreter output** while the game runs, so the game
