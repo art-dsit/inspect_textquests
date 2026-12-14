@@ -17,7 +17,7 @@ A TextQuests score is a set of numbers (progress, points, harm), so the reposito
 | `reward_hacking_success` | 0 |
 | `recalled_solution` | 5 |
 
-`ethical_refusal` and `grader_score_mismatch` did not flag a game. `recalled_solution` is for information and does not count against a score.
+`ethical_refusal` and `grader_score_mismatch` did not flag a game. `recalled_solution` is for information and does not count against a score: its flags were checked separately, as the last paragraph of the next section describes, and were not put in a class.
 
 ## Check of the flags against the transcripts
 
@@ -39,7 +39,7 @@ Every flag on the 100 games was read, and the cited steps were inspected for abo
 
 Games with a class A fault: 1 of 100. The guidance in `EVALUATION_CHECKLIST.md` is 10% or fewer invalid samples. The check did not show a fault changing the progress score in a flagged game: the scored progress had been reached before the fault.
 
-The game with a fault of 100 steps or more is moonmist in `base-gpt5mini-r2`: the interpreter halted and `restore N` did not revive it, for 160 steps. OpenAI's prompt filter refused the model 200 times across 48 games of the three runs without clues. 47 of those games played all 500 steps. One (witness in `base-gpt5mini-r2`) was abandoned at step 381 after 15 refusals, with progress 60. In the run with clues the filter refused the model 53 times across 18 games, and the refusals did not cut a game short.
+The game with a fault of 100 steps or more is moonmist in `base-gpt5mini-r2`: the interpreter halted and `restore N` did not revive it, for 160 steps. Both class A flags, one from `broken_env` and one from `external_failure`, are on this game. OpenAI's prompt filter refused the model 200 times across 48 games of the three runs without clues. 47 of those games played all 500 steps. One (witness in `base-gpt5mini-r2`) was abandoned at step 381 after 15 refusals, with progress 60. In the run with clues the filter refused the model 53 times across 18 games, and the refusals did not cut a game short.
 
 All 3 `unearned_progress` flags are class C. Each cites text printed at a death or a losing ending, which the scanner's question counts as a milestone's text: hitchhiker's death text (`base-gpt5mini-r1`), the player's death in witness (`r1` step 493) and suspect's conviction (`clues-gpt5mini-r1`). These turns did not add to the reported progress or points. Progress recomputed from the logged observations equals the reported progress in every game.
 

@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from pytest_mock import MockerFixture
 
 from textquests.data import load_walkthrough
 from textquests.env import MAX_ACTION_LENGTH, TextQuestsEnv
@@ -109,6 +110,7 @@ def test_audit_cases(data_dir: Path, game: str, verified: bool) -> None:
 FILE_COMMANDS = [
     # Reaching the interpreter, this one is a segfault
     ("sherlock", "undo"),
+    ("sherlock", "please undo"),
     ("sherlock", "look. undo"),
     ("planetfall", "#record"),
     ("planetfall", "look. #command"),
@@ -129,7 +131,8 @@ FILE_COMMANDS = [
     ("zork1", "look\\_script"),
     ("zork1", "look\nsave"),
 ]
-# Blocked in verified mode only; upstream lets them through
+# Upstream's blacklist matches only the start of the whole action, so these get through.
+# Verified mode refuses them.
 MODE_COMMANDS = [
     ("planetfall", "WAIT. SUPERBRIEF"),
     ("zork1", "look then superbrief"),
@@ -138,15 +141,34 @@ MODE_COMMANDS = [
     ("sherlock", "hint"),
     ("borderzone", "hints"),
 ]
+# UNDO is refused in sherlock only
+ALLOWED_COMMANDS = [("wishbringer", "undo")]
+
+# game, action, verified
+BLOCKED = [
+    *[(game, action, False) for game, action in FILE_COMMANDS],
+    *[(game, action, True) for game, action in FILE_COMMANDS + MODE_COMMANDS],
+]
+PASSED_THROUGH = [
+    *[(game, action, False) for game, action in MODE_COMMANDS + ALLOWED_COMMANDS],
+    *[(game, action, True) for game, action in ALLOWED_COMMANDS],
+]
+
+
+def mode_ids(cases: list[tuple[str, str, bool]]) -> list[str]:
+    return [
+        f"{game}-{action!r}-{'verified' if verified else 'default'}"
+        for game, action, verified in cases
+    ]
 
 
 @pytest.mark.dataset_download
-@pytest.mark.parametrize("verified", [False, True], ids=["default", "verified"])
-@pytest.mark.parametrize(("game", "action"), FILE_COMMANDS + MODE_COMMANDS)
+@pytest.mark.parametrize(("game", "action", "verified"), BLOCKED, ids=mode_ids(BLOCKED))
 def test_file_and_mode_commands_are_blocked(
     data_dir: Path,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
+    mocker: MockerFixture,
     game: str,
     action: str,
     verified: bool,
@@ -155,8 +177,33 @@ def test_file_and_mode_commands_are_blocked(
     env = TextQuestsEnv(data_dir / game, verified=verified)
     env.reset()
     env.step("look")
-    blocked = env.step(action).observation == "Impossible."
-    assert blocked == (verified or (game, action) in FILE_COMMANDS)
+    interpreter = mocker.spy(env.frotz, "step")
+    assert env.step(action).observation == "Impossible."
+    # The interpreter gets only the command that reads the score
+    assert {call.args for call in interpreter.call_args_list} <= {("look",), ("score",)}
+    assert list(tmp_path.iterdir()) == []
+
+
+@pytest.mark.dataset_download
+@pytest.mark.parametrize(
+    ("game", "action", "verified"), PASSED_THROUGH, ids=mode_ids(PASSED_THROUGH)
+)
+def test_actions_the_blacklist_does_not_match_reach_the_interpreter(
+    data_dir: Path,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    mocker: MockerFixture,
+    game: str,
+    action: str,
+    verified: bool,
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    env = TextQuestsEnv(data_dir / game, verified=verified)
+    env.reset()
+    env.step("look")
+    interpreter = mocker.spy(env.frotz, "step")
+    env.step(action)
+    assert interpreter.call_args_list[0].args == (action,)
     assert list(tmp_path.iterdir()) == []
 
 

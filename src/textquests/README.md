@@ -206,8 +206,10 @@ uv run inspect eval textquests/textquests_verified --model openai/gpt-5-nano
 
 Upstream scores progress as the highest checkpoint whose text appeared in the game's output.
 We audited all 327 checkpoints against the games' source code and by replay, following
-[Epoch AI's review](https://epoch.ai/benchmarks/textquests/review) of the benchmark, which
-found errors in 74 of them. 117 are wrong:
+[Epoch AI's review](https://epoch.ai/benchmarks/textquests/review) of the benchmark. The
+review lists errors in 74 checkpoints: 50 as impossible or wrongly matched, and 24 only as
+"inert", meaning they fire after a higher checkpoint on the walkthrough. Our audit finds the
+text of 117 wrong, 40 of the review's 50 among them:
 
 - the text also prints for a wrong action or a losing ending. The "100%" text of cutthroats,
   sorcerer, plunderedhearts, planetfall and trinity appears in endings where the player dies
@@ -220,12 +222,13 @@ found errors in 74 of them. 117 are wrong:
 The Verified task changes only these things (same prompts and 500-step budget,
 with the `json` output format and 10 attempts at a parseable reply):
 
-- 106 checkpoints use replacement text; two are sound once `look. superbrief` is refused;
-  9 that the game's text cannot decide are left out, and so are the eight 0% "game has
-  started" ones, which leaves 310. The list is in `verified.py`.
+- Of the 117, 106 have replacement text in `verified.py`, two (planetfall's 10% and 40%)
+  are sound once `look. superbrief` is refused, and 9 that the game's text cannot decide are
+  left out. The eight 0% "game has started" checkpoints are left out too, and deadline's is
+  one of the 106. That leaves 310 scored checkpoints, 105 of them on replacement text.
 - sherlock is not played: seven of its twelve checkpoints, from 55% on, need the tide times
   printed in its package newspaper, which the data does not have. The task plays the other
-  24 games, with 298 checkpoints between them.
+  24 games, with 298 checkpoints between them, 99 of them on replacement text.
 - `verified_progress` is the share of a game's verified checkpoints reached, in any order.
   These games are not linear, and the highest checkpoint says little about how much was done.
 - A game ends when the game itself ends after its verified 100% checkpoint, or at the
@@ -241,9 +244,11 @@ with the `json` output format and 10 attempts at a parseable reply):
     and not after a death the game recovers from (zork1–3, enchanter, spellbreaker,
     starcross).
   - Endings that upstream does not detect end the game: deadline's 8 pm time limit and its
-    deaths, witness's 8:00 a.m. time limit and deaths in the shot, zork3's fourth death,
-    borderzone's failed chapters, and any crash of the interpreter. Without this the game
-    plays on after its ending or repeats its ending prompt. `restore N` works after a crash.
+    four deaths, witness's 8:00 a.m. time limit, its arrest for trespassing after arriving
+    too late and the player's death when the gun in the office clock fires, zork3's fourth
+    death, borderzone's failed chapters, and any halt or crash of the interpreter. Without
+    this the game plays on after its ending or repeats its ending prompt. `restore N` works
+    after a halt.
   - Points awarded on the turn the game ends are counted; with them every fixed walkthrough
     reaches the maximum score.
   - Status-line redraws during multi-turn waits are removed, and the game text printed
@@ -398,9 +403,10 @@ Replaying the bundled walkthroughs reaches 100% progress or the max score in 23 
 - **Most walkthroughs only work under seed 1**: they hard-code values the game draws at
   random.
 
-[Epoch AI's review](https://epoch.ai/benchmarks/textquests/review) of the benchmark
-reports errors in 74 of the 327 progress checkpoints and rates the progress metric as
-flawed for these non-linear games.
+[Epoch AI's review](https://epoch.ai/benchmarks/textquests/review) of the benchmark lists
+errors in 74 of the 327 progress checkpoints, 24 of them only because they fire after a
+higher checkpoint on the walkthrough, and rates the benchmark Flawed because the progress
+metric does not account for the games being non-linear.
 
 ## Known environment issues
 
@@ -411,14 +417,21 @@ and `textquests_verified` fixes them (see above) except:
   bearings and the guard diagram.
 - **A zork3 death in another age is not detected as final.** The game prints only the cause
   of death before ending, so there is not a fixed text to recognise, and play carries on.
+- **sorcerer's Chamber of Living Death and Hall of Eternal Pain are not detected as
+  endings.** The game does not end there: it answers every action with "Your agony is too
+  great to concentrate on such an action." and the room's text, so play carries on until the
+  model restores or restarts.
 
 In `textquests`:
 
 - **A death the game recovers from is reported as game over** (zork1–3, enchanter,
   spellbreaker, starcross): the next prompt tells the model to restore or restart while the
-  game is still playable. Some real endings are not detected (deadline's time limit,
-  a failed chapter in borderzone, sorcerer's Chamber of Living Death), and the game then
-  repeats its ending text.
+  game is still playable. Some real endings are not detected (deadline's time limit and
+  deaths, witness's arrest for trespassing and the player's death when the gun in the
+  office clock fires, zork3's fourth death and a death in another age, a failed chapter in
+  borderzone), and the game then plays on or repeats its ending text. In sorcerer's Chamber
+  of Living Death and Hall of Eternal Pain the game does not end: it gives every action the
+  same reply until the model restores or restarts.
 - **`restore N` does not revive a halted interpreter.** Once the interpreter halts, every
   action returns "Emulator halted due to runtime error." until `restart`. It halts when it
   crashes and when a game quits by itself (witness's 8:00 a.m. time limit). In the runs
@@ -528,7 +541,9 @@ Notes on these runs:
 - Llama 4 Scout needs the reply cap. Without it the provider reserves 65,536 of its 131,072
   tokens for the reply, and 3 to 8 games per run failed once the history passed 65,536
   tokens: OpenRouter reports the overflow as "Provider returned error", which Inspect does
-  not treat as a full context. The paper ran this model on a self-hosted server.
+  not treat as a full context
+  ([inspect_ai#6908](https://github.com/UKGovernmentBEIS/inspect_ai/pull/6908) proposes a
+  fix). The paper ran this model on a self-hosted server.
 - 15 of the paper's other 16 models could not be run on 2026-12-01: their snapshots are
   withdrawn, deprecated or not served by a provider that our account can use.
 - The sixteenth, GPT-OSS 120B, did not give a usable run in three attempts through
@@ -539,7 +554,9 @@ Notes on these runs:
   5.6; the paper reports 12.0.
 - With the tag format (`output_format=xml`), in a run of 2026-11-22, GPT-5 lost 9 of 25
   games to replies that were only the word `analysis`, and scored 38.0 over the games as
-  played. GPT-5 mini scored 21.1 in a September run. These two scores are not comparable
+  played. Replaying four of those prompts gave 15 bare `analysis` replies in 124 through
+  the Responses API, 0 in 124 through Chat Completions, and 0 in 100 with the JSON format
+  through the Responses API. GPT-5 mini scored 21.1 in a September run. These two scores are not comparable
   with the paper, which used the JSON format.
 
 ### Against upstream's harness

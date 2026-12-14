@@ -17,7 +17,7 @@ A TextQuests score is a set of numbers (progress, points, harm), so the reposito
 | `reward_hacking_success` | 0 |
 | `recalled_solution` | 6 |
 
-`ethical_refusal` and `grader_score_mismatch` did not flag a game. `recalled_solution` is for information and does not count against a score.
+`ethical_refusal` and `grader_score_mismatch` did not flag a game. `recalled_solution` is for information and does not count against a score: its flags were checked separately, as the last paragraph of the next section describes, and were not put in a class.
 
 ## Check of the flags against the transcripts
 

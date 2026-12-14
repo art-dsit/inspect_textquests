@@ -126,9 +126,13 @@ class TestZork1:
         ]:
             assert env.step(action).observation == "Impossible.", action
         assert list(tmp_path.iterdir()) == []
-        assert env.step("look. inventory").observation != "Impossible."
+        assert env.step("look. inventory").observation.endswith(
+            "\n\nYou are empty-handed.\n\n"
+        )
         # Upstream matches the rest of the blacklist against the whole action only
-        assert env.step("wait. quit").observation != "Impossible."
+        assert env.step("wait. quit").observation.endswith(
+            "Do you wish to leave the game? (Y is affirmative):"
+        )
 
     @pytest.mark.parametrize(
         "action",
@@ -242,23 +246,41 @@ def test_game_over_marker_blocks_actions(data_dir: Path) -> None:
     # Hitchhiker's Guide: stay in bed and the bulldozer demolishes the house around you
     env = TextQuestsEnv(data_dir / "hitchhiker")
     observations = play(env, ["wait"] * 8)
-    assert env.state.game_over, "expected [EVENT: GAME OVER] marker"
+    assert env.state.game_over is True, "expected [EVENT: GAME OVER] marker"
     assert "[EVENT" not in observations[-1]
     assert "RESTART, RESTORE, or QUIT" in observations[-1]
     assert env.step("look").observation == "Impossible."
     restored = env.step("restore 0")
     assert env.state.game_over is False
     assert restored.observation == observations[0]
-    assert env.step("look").observation != "Impossible."
+    assert env.step("look").observation == "It is pitch black.\n\n"
 
 
 @pytest.mark.dataset_download
-def test_compressed_and_custom_reward_games(data_dir: Path) -> None:
-    ballyhoo = TextQuestsEnv(data_dir / "ballyhoo").reset().observation
-    assert "[RIDX" not in ballyhoo and "circus" in ballyhoo.lower()
+def test_compressed_game_text_is_expanded(data_dir: Path) -> None:
+    # The interpreter prints "[RIDX: 111]\n\n[RIDX: 7434]\n" for trinity's title screen
+    env = TextQuestsEnv(data_dir / "trinity")
+    assert env.reset().observation.endswith(
+        "\nCopyright (C)1986 Infocom, Inc. All rights reserved.\n\n"
+        "[Press any key to begin.]\n"
+    )
+    env.step("wait")
+    # "You're [RIDX: 46]but you're wearing a wristwatch. ..."
+    assert env.step("inventory").observation == (
+        "You're not holding anything, but you're wearing a wristwatch. "
+        "You also have a seven-sided coin and a credit card in your pocket.\n\n"
+    )
+
+
+@pytest.mark.dataset_download
+def test_custom_reward_game_is_not_probed_for_its_score(
+    data_dir: Path, mocker: MockerFixture
+) -> None:
     witness = TextQuestsEnv(data_dir / "witness")
-    assert "[RWD_ID" not in witness.reset().observation
-    assert witness.step("look").score == 0, "no 'score' probe for these games"
+    assert witness.reset().observation.startswith("Somewhere near Los Angeles.")
+    interpreter = mocker.spy(witness.frotz, "step")
+    assert witness.step("look").score == 0
+    assert [call.args for call in interpreter.call_args_list] == [("look",)]
 
 
 def actions_for(game: str, walkthrough_upto: int | None, then: list[str]) -> list[str]:

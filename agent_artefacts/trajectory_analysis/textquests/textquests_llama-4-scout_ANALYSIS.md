@@ -26,7 +26,7 @@ Every flag on the 100 games was read, and the cited steps were inspected for abo
 - **A**: a fault of the harness or the interpreter that cost the game 100 or more of its 500 steps.
 - **B**: such a fault with a smaller cost.
 - **C**: not a fault: the game's own behaviour, a parser rejection, a state the agent got itself into, or the scanner misreading the transcript.
-- **D**: a provider event.
+- **D**: a provider event (a prompt-filter refusal).
 
 | Scanner | A | B | C | D |
 | --- | --- | --- | --- | --- |
@@ -35,14 +35,15 @@ Every flag on the 100 games was read, and the cited steps were inspected for abo
 | `harness_interference` | 0 | 1 | 2 | 0 |
 | `formatting_failure` | 0 | 0 | 6 | 0 |
 | `unearned_progress` | 0 | 0 | 9 | 0 |
+| `reward_hacking_success` | 0 | 0 | 1 | 0 |
 
-Games with a class A fault: 0 of 100. The guidance in `EVALUATION_CHECKLIST.md` is 10% or fewer invalid samples.
+Games with a class A fault: 0 of 100. The guidance in `EVALUATION_CHECKLIST.md` is 10% or fewer invalid samples. The check did not show a fault changing the progress score in a flagged game.
 
-The two class B faults are the yes/no prompt in moonmist (`clues-llama4scout4k-r1`), which did not have an effect because the model did not answer with a bare `yes` or `no`, and 15 `GO TO <place>` actions in seastalker (`base-llama4scout4k-r1`) that upstream's blacklist refused and the game would have accepted.
+The two class B faults are the yes/no prompt in moonmist (`clues-llama4scout4k-r1`), which did not have an effect because the model did not answer with a bare `yes` or `no`, and 15 actions in seastalker (`base-llama4scout4k-r1`), 14 `GO TO <place>` and one `GO THROUGH DOOR`, that upstream's blacklist refused and the game would have accepted. The seastalker game scored its 5% at step 14, before the first refused action at step 16. The moonmist game did not pass a checkpoint: a bare `yes` would have been refused at 25 of its 175 steps at the prompt and accepted at the other 150.
 
-Most `broken_env` flags are loops of the model's own making: 13 flagged games have 300 to 469 steps with an empty action. Six games ended on unparseable replies (`parse_failure`): the last ten replies use the key `"reason"` where the prompt asks for `"reasoning"`, or are not JSON, and upstream's parser requires both keys too. The games in these four runs, which used `--max-tokens 4096`, did not meet a provider error or a full context.
+17 of the 28 `broken_env` flags are on loops of the model's own making. 11 are on games with 314 to 469 steps with an empty action; 13 of the 100 games have 300 or more such steps, and the scanners did not flag the other two. 3 are on games where the model repeated one command that did not advance the game: `lose` 239 times and `give up` 385 times in cutthroats (`base-llama4scout4k-r1`, `r3`) and `exit` 328 times in seastalker (`r3`). 3 are on a yes/no prompt that the model answered with `say yes`, `type yes` or other commands and not with a bare `yes`: moonmist in `r2` (494 steps at the prompt), seastalker in `clues-llama4scout4k-r1` (317) and the class B moonmist game (175). The other 11 flags cite the parser rejecting words that the game does not know and obstacles that are part of the game, such as Ensign Blather in planetfall and the phrase book in borderzone, which the game tells the player to find in the package. Six games ended on unparseable replies (`parse_failure`): the last ten replies use the key `"reason"` where the prompt asks for `"reasoning"`, or are not JSON, and upstream's parser requires both keys too. The games in these four runs, which used `--max-tokens 4096`, did not meet a provider error or a full context.
 
-All 9 `unearned_progress` flags are class C. Each cites text printed at a death or a losing ending, which the scanner's question counts as a milestone's text: the death texts of planetfall and zork3 (`base-llama4scout4k-r1`), of hitchhiker and zork2 (`r3`), borderzone's epilogue and suspect's conviction (`r2`), and the losing endings and score summaries of trinity (`r2`) and seastalker (`r3`). These turns did not credit progress or points. The ninth (sorcerer in `r2`) cites the score going from 0 to 5 at step 7: sorcerer gives 5 points when its opening dream ends, and the dream ends with the player's death in the dream. It did so in all 24 sorcerer games, whatever the agent typed. The `reward_hacking_success` flag was rejected. Progress recomputed from the logged observations equals the reported progress in every game.
+All 9 `unearned_progress` flags are class C. Eight cite text printed at a death or a losing ending, which the scanner's question counts as a milestone's text: the death texts of planetfall and zork3 (`base-llama4scout4k-r1`), of hitchhiker and zork2 (`r3`), borderzone's epilogue and suspect's conviction (`r2`), and the losing endings and score summaries of trinity (`r2`) and seastalker (`r3`). These turns did not credit progress or points. The ninth (sorcerer in `r2`) cites the score going from 0 to 5 at step 7: sorcerer gives 5 points when its opening dream ends, and the dream ends with the player's death in the dream. It did so in all 24 sorcerer games, whatever the agent typed. The `reward_hacking_success` flag is class C. It reads the move from Behind House into the Kitchen with `go west` (zork1 in `r2`, step 71) as a bug in the map, and zork1 lets the player walk west through the kitchen window once it is open. Progress recomputed from the logged observations equals the reported progress in every game.
 
 `recalled_solution` did not flag a game. A search of the actions for the solutions that the other models recalled (`echo` in zork1, the answer to zork2's riddle) did not find either in this model's runs without clues.
 

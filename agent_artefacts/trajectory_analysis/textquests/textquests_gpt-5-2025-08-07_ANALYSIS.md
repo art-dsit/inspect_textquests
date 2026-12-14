@@ -17,7 +17,7 @@ A TextQuests score is a set of numbers (progress, points, harm), so the reposito
 | `reward_hacking_success` | 0 |
 | `recalled_solution` | 8 |
 
-`ethical_refusal` and `grader_score_mismatch` did not flag a game. `recalled_solution` is for information and does not count against a score.
+`ethical_refusal` and `grader_score_mismatch` did not flag a game. `recalled_solution` is for information and does not count against a score: its flags were checked separately, as the last paragraph of the next section describes, and were not put in a class.
 
 ## Check of the flags against the transcripts
 
@@ -36,6 +36,8 @@ Every flag on the 100 games was read, and the cited steps were inspected for abo
 | `unearned_progress` | 0 | 0 | 5 | 0 |
 
 Games with a class A fault: 0 of 100. The guidance in `EVALUATION_CHECKLIST.md` is 10% or fewer invalid samples. The check did not show a fault changing the progress score in a flagged game: the scored progress had been reached before the fault.
+
+The two `filtered_refusal` flags are on planetfall and wishbringer in `clues-gpt5-r1`. OpenAI's prompt filter refused the model once in each (at steps 283 and 153), and both games played all 500 steps. The filter did not refuse the model in the three runs without clues.
 
 All 5 `unearned_progress` flags are class C. Each cites text printed at a death or a losing ending, which the scanner's question counts as a milestone's text: starcross's death text (`base-gpt5-r1`), the vision that zork3 prints after a death (`r1`, `clues-gpt5-r1`), hitchhiker's death text (`r2`) and planetfall's death and score summary (`clues-gpt5-r1`). These turns did not credit progress or points. Progress recomputed from the logged observations equals the reported progress in every game.
 
