@@ -30,7 +30,7 @@ def test_task_construction(monkeypatch: pytest.MonkeyPatch) -> None:
     assert task.metadata == {
         "with_clues": False,
         "max_steps": 500,
-        "output_format": "xml",
+        "output_format": "json",
     }
     assert len(textquests_walkthrough(games="zork1").dataset) == 1
     with pytest.raises(ValueError, match="max_steps"):

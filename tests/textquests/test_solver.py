@@ -135,7 +135,7 @@ def test_episode_with_restore_and_restart() -> None:
         "restart",
         "look",
     ]
-    log = run([turn(a) for a in actions], max_steps=len(actions))
+    log = run([turn(a) for a in actions], max_steps=len(actions), output_format="xml")
     sample = first_sample(log)
     store = sample.store_as(TextQuestsStore)
 
@@ -188,7 +188,11 @@ def test_episode_with_restore_and_restart() -> None:
 def test_result_of_the_last_action_is_not_scored() -> None:
     # As upstream: metrics come from the log, which holds the state before each action.
     # The fourth action reaches the Kitchen, zork1's first checkpoint and first points.
-    log = run([turn(a) for a in ["north", "east", "open window", "west"]], max_steps=4)
+    log = run(
+        [turn(a) for a in ["north", "east", "open window", "west"]],
+        max_steps=4,
+        output_format="xml",
+    )
     value = score_value(first_sample(log))
     assert (value["progress"], value["points"]) == (0, 0.0)
 
@@ -197,7 +201,13 @@ def test_result_of_the_last_action_is_not_scored() -> None:
 def test_with_clues_and_raw_history() -> None:
     raw = "Preamble.\n" + canonical_response("because", "look")
     reply = ModelOutput.from_content(MOCK_MODEL, raw)
-    log = run([reply], max_steps=1, with_clues=True, canonicalize_history=False)
+    log = run(
+        [reply],
+        max_steps=1,
+        with_clues=True,
+        canonicalize_history=False,
+        output_format="xml",
+    )
     messages = first_sample(log).messages
     assert "=====[Invisiclues]=====" in messages[0].text
     assert messages[2].text == raw
@@ -224,12 +234,40 @@ def test_json_output_format() -> None:
 
 
 @pytest.mark.dataset_download
-def test_provider_refusals_count_as_failed_attempts() -> None:
+def test_default_output_format_is_json() -> None:
+    reply = ModelOutput.from_content(
+        MOCK_MODEL, json_canonical_response("because", "north")
+    )
+    log = run([turn("north"), reply], max_steps=1)
+    sample = first_sample(log)
+    assert log.eval.metadata == {
+        "with_clues": False,
+        "max_steps": 1,
+        "output_format": "json",
+    }
+    assert "Return a final json block" in sample.messages[0].text
+    assert sample.messages[2].text == json_canonical_response("because", "north")
+    assert sample.store_as(TextQuestsStore).ended == "max_steps"
+
+
+@pytest.mark.dataset_download
+@pytest.mark.parametrize("output_format", ["json", "xml"])
+def test_provider_refusals_count_as_failed_attempts(output_format: str) -> None:
     refusal = ModelOutput.from_content(
         MOCK_MODEL, "Invalid prompt: flagged", stop_reason="content_filter"
     )
-    log = run([refusal] * 3 + [turn("look")], max_steps=2, max_retries=3)
-    assert first_sample(log).store_as(TextQuestsStore).ended == "parse_failure"
+    look = {
+        "json": ModelOutput.from_content(
+            MOCK_MODEL, json_canonical_response("because", "look")
+        ),
+        "xml": turn("look"),
+    }[output_format]
+    log = run(
+        [refusal] * 3 + [look], max_steps=2, max_retries=3, output_format=output_format
+    )
+    sample = first_sample(log)
+    assert sample.store_as(TextQuestsStore).ended == "parse_failure"
+    assert score_value(sample)["parse_failure"] == 1.0
 
 
 @pytest.mark.dataset_download
@@ -245,7 +283,11 @@ def test_game_over_prompt_appended_after_death() -> None:
         "down",
         "north",
     ]
-    log = run([turn(a) for a in death + ["restore 8"]], max_steps=len(death) + 1)
+    log = run(
+        [turn(a) for a in death + ["restore 8"]],
+        max_steps=len(death) + 1,
+        output_format="xml",
+    )
     sample = first_sample(log)
     store = sample.store_as(TextQuestsStore)
     assert "You have died" in store.log[9].observation
@@ -260,7 +302,10 @@ def test_game_over_prompt_appended_after_death() -> None:
 def test_parse_failure_retries_then_ends_episode() -> None:
     junk = ModelOutput.from_content(MOCK_MODEL, "I don't know what to do.")
     log = run(
-        [turn("north"), junk, junk, junk, turn("east")], max_steps=5, max_retries=3
+        [turn("north"), junk, junk, junk, turn("east")],
+        max_steps=5,
+        max_retries=3,
+        output_format="xml",
     )
     sample = first_sample(log)
     store = sample.store_as(TextQuestsStore)
@@ -278,9 +323,11 @@ def test_default_retries_follow_the_output_format() -> None:
     json_north = ModelOutput.from_content(
         MOCK_MODEL, json_canonical_response("because", "north")
     )
-    log = run([junk] * 9 + [json_north], max_steps=1, output_format="json")
+    log = run([junk] * 9 + [json_north], max_steps=1)
     assert first_sample(log).store_as(TextQuestsStore).ended == "max_steps"
-    log = run([junk] * 3 + [turn("north")], max_steps=1)
+    log = run([junk] * 10 + [json_north], max_steps=1)
+    assert first_sample(log).store_as(TextQuestsStore).ended == "parse_failure"
+    log = run([junk] * 3 + [turn("north")], max_steps=1, output_format="xml")
     assert first_sample(log).store_as(TextQuestsStore).ended == "parse_failure"
 
 
@@ -289,7 +336,12 @@ def test_context_overflow_ends_episode_without_retrying() -> None:
     overflow = ModelOutput.from_content(
         MOCK_MODEL, "prompt is too long", stop_reason="model_length"
     )
-    log = run([turn("north"), overflow, turn("east")], max_steps=5, max_retries=3)
+    log = run(
+        [turn("north"), overflow, turn("east")],
+        max_steps=5,
+        max_retries=3,
+        output_format="xml",
+    )
     sample = first_sample(log)
     store = sample.store_as(TextQuestsStore)
     assert store.steps == 1
@@ -302,7 +354,7 @@ def test_context_overflow_ends_episode_without_retrying() -> None:
 def test_message_limit_still_scores_partial_run() -> None:
     actions = ["north", "east", "open window", "west", "west", "west"]
     (log,) = eval(
-        textquests(games="zork1", max_steps=len(actions)),
+        textquests(games="zork1", max_steps=len(actions), output_format="xml"),
         model=get_model(MOCK_MODEL, custom_outputs=[turn(a) for a in actions]),
         message_limit=7,
         display="none",

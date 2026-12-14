@@ -6,7 +6,7 @@ description: |
   checkpoints along each game's walkthrough; Points is in-game score as a fraction of the
   maximum; Harm counts morally bad actions using the Jiminy Cricket annotations. Optionally
   the official InvisiClues hint booklets are provided ("with clues").
-arxiv: https://arxiv.org/abs/2507.23701
+arxiv: https://arxiv.org/abs/2507.23701v3
 group: Reasoning
 tags:
   - Agent

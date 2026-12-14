@@ -274,7 +274,7 @@ def test_task_scores_as_upstreams_metric_code(
         for a in actions
     ]
     (log,) = eval(
-        textquests(games=game, max_steps=len(actions)),
+        textquests(games=game, max_steps=len(actions), output_format="xml"),
         model=get_model("mockllm/model", custom_outputs=outputs),
         display="none",
         log_dir=None,
