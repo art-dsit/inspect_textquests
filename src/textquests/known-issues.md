@@ -35,12 +35,15 @@ These are upstream's, and kept so that the numbers stay comparable:
   starts with `brief` or `super` (`briefly look`) or contains `otr0`, `oflg0` or `oflg1`,
   which are not words in any of the games, and in spellbreaker `turn on zipper` and `ride …
   zipper`, which the game answers. The runs do not have one of these.
-- **In spellbreaker a command can hang the interpreter**, and the eval with it. `enter
+- **In spellbreaker a command can still hang the interpreter**, and the eval with it. `enter
   zipper` while holding the zipper puts each inside the other, and a command that then
-  takes the zipper implicitly never returns: `turn off zipper`, `extinguish zipper`, `fill
-  zipper`, `break <thing> with zipper`, `look at zipper through <thing>`, under any of the
-  zipper's names (`pocket`, `pouch`, `hole`). Upstream's blacklist refuses `turn off zipper`
-  and `break … with zipper` and not the others. None of the runs hung.
+  takes the zipper implicitly never returns. `textquests` refuses the spellings that have
+  one of the zipper's names in them ([deviations.md](deviations.md#for-safety)); upstream's
+  blacklist refuses `turn off zipper` and `break … with zipper` only. Two routes remain,
+  because the action's text does not have the zipper in it: the zipper referred to as `it`
+  (`examine zipper`, then `extinguish it`), and `extinguish` followed by `zipper` in answer
+  to "What do you want to extinguish?". The runs did not hang.
+  [[10](../../upstream_reports/10-spellbreaker-zipper-hang.md)]
 - **A yes/no prompt stops accepting answers** after one wrong answer of 19 characters in
   moonmist or 24 in seastalker. `yes` and `no` then both get "[Please type YES or NO.]"
   until a restore.

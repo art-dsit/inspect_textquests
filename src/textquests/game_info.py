@@ -87,3 +87,21 @@ FILE_WORD_PREFIXES = {
     )
     for game in GAMES
 }
+# Not upstream. spellbreaker: getting into the zipper while holding it puts each inside the
+# other, and a command that then takes the zipper implicitly never returns from the
+# interpreter. These are the syntaxes that take their object, with the zipper under each of
+# its names, and an OOPS that puts the zipper into the command before. They are refused
+# whether or not the player is in the zipper, which the environment cannot tell. Not covered:
+# the zipper referred to as "it", or given in answer to "What do you want to extinguish?".
+_ZIPPER = r"\b(?:zipper|pocket|pouch|hole)\b"
+HANGING_COMMANDS = {
+    "spellbreaker": [
+        rf"\b(?:crack|destro\w*|break|smash|wreck|scratc\w*)\b.*\bwith\b.*{_ZIPPER}",
+        rf"\bexting\w*\b.*{_ZIPPER}",
+        rf"\b(?:turn|flip|set)\b.*\boff\b.*{_ZIPPER}",
+        rf"\b(?:turn|flip|set)\b.*{_ZIPPER}.*\boff\b",
+        rf"\bfill\b.*{_ZIPPER}",
+        rf"{_ZIPPER}.*\bthrough\b",
+        rf"\boops\b.*{_ZIPPER}",
+    ],
+}

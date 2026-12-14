@@ -51,6 +51,24 @@ it.
   ([report 01](../../upstream_reports/01-file-commands.md)). The list was checked by sending
   every dictionary word of every game to the interpreter at three points of the game's
   walkthrough and recording each file it tried to open.
+- **In spellbreaker the commands that hang the interpreter inside the zipper are refused**
+  with "Impossible.". `enter zipper` while holding the zipper puts each inside the other,
+  and a command that then takes the zipper implicitly does not return. That stops the whole
+  eval, because the games run as threads of one process. Refused, in any command of an
+  action and under each of the zipper's names (`zipper`, `pocket`, `pouch`, `hole`):
+  `extinguish <zipper>`, `fill <zipper>`, `turn`, `flip` or `set` with `off` and the zipper,
+  `break`, `crack`, `destroy`, `smash`, `wreck` or `scratch <thing> with <zipper>`,
+  `look at <zipper> through <thing>`, and an `oops` that puts the zipper into the command
+  before it. Upstream's blacklist refuses two spellings, an action that starts
+  `turn off zipper` or `break … with zipper`, and passes the others to the game
+  ([report 10](../../upstream_reports/10-spellbreaker-zipper-hang.md)). The environment
+  cannot tell whether the player is in the zipper, so the commands are refused outside it
+  too, where the game would answer "How do you do that with a zipper?" or "Huh?", and they
+  are refused when `pocket` or `hole` means something else. Two routes remain, because the
+  text of the action does not have the zipper in it: the zipper referred to as `it`
+  (`examine zipper`, then `extinguish it`), and `extinguish` followed by `zipper` in answer
+  to "What do you want to extinguish?". Each form was given to the interpreter from inside
+  the zipper, in a child process with a timeout.
 - **A game is abandoned with an error if the interpreter opens a file all the same.** After
   every call to the interpreter the environment checks that it does not have a transcript,
   input recording or playback open and that `<game>.qzl` is not in the working directory,
@@ -72,8 +90,12 @@ In the 38 runs of the evaluation report these rules refused 163 of 470,509 actio
 The rules also refuse actions that are not file commands: `prosser, save me` in hitchhiker,
 `ask Linder to continue` in witness and `TAKE FORM #2` in stationfall were among the 163.
 
-The rules as they now stand refuse one more of those actions, `ASK FALCON WHY HE RESCUED HER`
-in plunderedhearts: `rescue` was added as a file word after the runs.
+The rules as they now stand refuse two more of those actions. `ASK FALCON WHY HE RESCUED HER`
+in plunderedhearts: `rescue` was added as a file word after the runs. `fill zipper with
+water` in one GPT-5 game of spellbreaker, typed outside the zipper, which the game answered
+"Huh?": the spellbreaker rule was added after the runs, and it matches that one of the
+470,509 actions. The models got into the zipper 93 times, in 21 of the 38 runs, and the runs
+did not hang.
 
 ### The other deviations
 
@@ -108,4 +130,5 @@ environment and this one, 14,267 turns, and checks that observations, scores, pr
 annotations, game-over state and restore counts are equal at every turn and that the reported
 metrics equal those of upstream's evaluation code. The only differences are at the refused
 actions, and a sequence is compared up to its first one. Replaying the walkthroughs and both
-runs in full the same way, 27,948 turns, gives the same result.
+runs in full the same way, 27,948 turns, gives the same result. That replay was made before
+the spellbreaker rule, which does not match an action of those sequences.

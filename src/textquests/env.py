@@ -29,6 +29,7 @@ from jericho.jericho import UnsupportedGameWarning
 from textquests.game_info import (
     DICTIONARY_WORD_LENGTH,
     FILE_WORD_PREFIXES,
+    HANGING_COMMANDS,
     MAX_SCORES,
     UPSTREAM_BAD_ACTIONS,
 )
@@ -111,6 +112,7 @@ MARKER_RE = re.compile(rf"\[ID: ({MARKER_ID})\]")
 REWARD_RE = re.compile(r"\[RWD_ID: ([^:]*?:[0-9]*), VAL:(.*?)\]")
 GAME_OVER_RE = re.compile(r"\[EVENT: GAME OVER\]")
 RESTORE_RE = re.compile(r"restore\s+(\d+)")
+COMMAND_SEPARATOR_RE = re.compile(r"\.|\bthen\b")
 # Printable ASCII other than the backslash: all that the model's text may contain when it
 # reaches the interpreter. Jericho's Frotz front end acts on the rest itself, before the game
 # sees it. A backslash starts its own commands and key escapes: "\s" and "\help" never
@@ -539,9 +541,9 @@ def _blocked(game: str, action: str) -> bool:
     """Whether the action is refused without reaching the interpreter.
 
     Refused: text outside INTERPRETER_SAFE_RE, a "#" (the debugging verbs "#record",
-    "#command" and "#random" left in many of the games), and a file word anywhere in the
-    action. The rest of the blacklist is matched against the whole action, as upstream
-    matches it.
+    "#command" and "#random" left in many of the games), a file word anywhere in the
+    action, and a command of the action that is one of HANGING_COMMANDS. The rest is
+    upstream's blacklist, matched against the whole action as upstream matches it.
     """
     if not INTERPRETER_SAFE_RE.fullmatch(action) or "#" in action:
         return True
@@ -549,7 +551,17 @@ def _blocked(game: str, action: str) -> bool:
     words = {word[:DICTIONARY_WORD_LENGTH] for word in WORD_RE.findall(lowered)}
     if words & FILE_WORD_PREFIXES[game]:
         return True
+    if _hangs(game, lowered):
+        return True
     return any(re.search(bad, lowered) for bad in UPSTREAM_BAD_ACTIONS[game])
+
+
+def _hangs(game: str, lowered: str) -> bool:
+    return any(
+        re.search(bad, command)
+        for command in COMMAND_SEPARATOR_RE.split(lowered)
+        for bad in HANGING_COMMANDS.get(game, ())
+    )
 
 
 def _verbs_go_last(markers: list[Marker]) -> list[Marker]:
