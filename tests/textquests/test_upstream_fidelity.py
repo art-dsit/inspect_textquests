@@ -9,8 +9,9 @@ at the first file command instead, which comes later or earlier than that).
 
 The only allowed difference is an action that our environment answers "Impossible." to keep
 it from the interpreter and upstream's passes on: one with a file word (FILE_WORDS in
-game_info) or with text outside INTERPRETER_SAFE_RE. The two games are not the same game
-after that, so a sequence stops at its first one.
+game_info), with text outside INTERPRETER_SAFE_RE, or with one of spellbreaker's
+HANGING_COMMANDS. The two games are not the same game after that, so a sequence stops at
+its first one.
 """
 
 import json
@@ -214,9 +215,9 @@ def test_step_by_step_equal_to_upstream(
     assert_same_metrics(data_dir, game, played)
 
 
-# A file word is refused anywhere in an action, and so is text outside INTERPRETER_SAFE_RE.
-# The rest of the blacklist is matched as upstream matches it, against the whole action, so
-# those pass through.
+# A file word is refused anywhere in an action, and so is text outside INTERPRETER_SAFE_RE
+# and, in spellbreaker, a command that hangs inside the zipper. The rest of the blacklist is
+# matched as upstream matches it, against the whole action, so those pass through.
 REFUSED_CASES = [
     ("zork1", "save"),
     ("zork1", "look. save"),
@@ -230,6 +231,10 @@ REFUSED_CASES = [
     ("zork1", "look\\_script"),
     ("zork1", "look\nsave"),
     ("zork1", "open the caf\u00e9 door"),
+    # Outside the zipper, where upstream's environment returns from them
+    ("spellbreaker", "extinguish zipper"),
+    ("spellbreaker", "look. fill pocket"),
+    ("spellbreaker", "turn zipper off"),
 ]
 PASSED_THROUGH = [
     ("zork1", "quit."),
@@ -238,10 +243,18 @@ PASSED_THROUGH = [
     ("sherlock", "hint"),
     ("borderzone", "hints"),
 ]
+# Upstream's blacklist has these, so both environments answer "Impossible."
+REFUSED_BY_BOTH = [
+    ("spellbreaker", "turn off zipper"),
+    ("spellbreaker", "break knife with zipper"),
+    ("spellbreaker", "turn on zipper"),
+]
 
 
 @pytest.mark.dataset_download
-@pytest.mark.parametrize(("game", "action"), REFUSED_CASES + PASSED_THROUGH)
+@pytest.mark.parametrize(
+    ("game", "action"), REFUSED_CASES + PASSED_THROUGH + REFUSED_BY_BOTH
+)
 def test_only_refused_actions_differ(
     data_dir: Path,
     tmp_path: Path,

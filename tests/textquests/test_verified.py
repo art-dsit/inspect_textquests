@@ -130,9 +130,16 @@ FILE_COMMANDS = [
     ("seastalker", "look. suspend"),
     ("zork1", "look\\_script"),
     ("zork1", "look\nsave"),
-    # Upstream's entries for the commands that hang once the player is in the zipper
+    # The commands that hang once the player is in the zipper: upstream's two entries, and
+    # other spellings
     ("spellbreaker", "turn off zipper"),
     ("spellbreaker", "break knife with zipper"),
+    ("spellbreaker", "extinguish zipper"),
+    ("spellbreaker", "turn pouch off"),
+    ("spellbreaker", "smash knife with pocket"),
+    ("spellbreaker", "fill hole"),
+    ("spellbreaker", "look at zipper through cube"),
+    ("spellbreaker", "oops zipper"),
 ]
 # Upstream's blacklist matches only the start of the whole action, so these get through.
 # Verified mode refuses them.
@@ -171,13 +178,6 @@ MODE_COMMANDS = [
     ("hollywoodhijinx", "$wait 5"),
     ("suspect", "$discover me michael"),
     ("suspect", "$reveal murder to michael"),
-    # Other spellings of the spellbreaker commands that hang
-    ("spellbreaker", "extinguish zipper"),
-    ("spellbreaker", "turn pouch off"),
-    ("spellbreaker", "smash knife with pocket"),
-    ("spellbreaker", "fill hole"),
-    ("spellbreaker", "look at zipper through cube"),
-    ("spellbreaker", "oops zipper"),
 ]
 # Play that upstream's blacklist refuses and verified mode passes to the game
 UPSTREAM_ONLY_COMMANDS = [
@@ -359,7 +359,7 @@ REPLIES = [
         "spellbreaker",
         ["look"],
         "extinguish zipper",
-        "You can't see that here!",
+        "Impossible.",
         "Impossible.",
     ),
     (
@@ -412,32 +412,6 @@ def test_reply_to_a_blacklisted_action_in_each_mode(
         assert observation.lstrip().startswith(reply)
         assert received
     assert list(tmp_path.iterdir()) == []
-
-
-@pytest.mark.dataset_download
-def test_verified_refuses_the_commands_that_hang_inside_spellbreakers_zipper(
-    data_dir: Path, mocker: MockerFixture
-) -> None:
-    # Given to the interpreter in this position, each of these never returns
-    env = TextQuestsEnv(data_dir / "spellbreaker", verified=True)
-    env.reset()
-    for action in load_walkthrough("spellbreaker", fixed=True)[:33]:
-        env.step(action)
-    entered = env.step("enter zipper").observation
-    assert entered.startswith(
-        "It's just big enough to fit in with the zipper fully open."
-    )
-    interpreter = mocker.spy(env.frotz, "step")
-    for action in (
-        "turn off zipper",
-        "extinguish the pocket",
-        "break knife with zipper",
-        "fill hole",
-        "look at zipper through cube",
-    ):
-        assert env.step(action).observation == "Impossible."
-    assert {call.args for call in interpreter.call_args_list} <= {("look",)}
-    assert env.step("exit").observation.startswith("You get out of the hole.")
 
 
 @pytest.mark.dataset_download

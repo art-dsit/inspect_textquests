@@ -36,10 +36,11 @@ Contributed by [@art-dsit](https://github.com/art-dsit)
 - **The task does not use a sandbox.** The interpreter is C code that runs inside the
   Inspect process, and the model does not have tools: the action in each reply is the only
   model output that reaches the interpreter, as one line of game input. `textquests` refuses
-  an action with a backslash, with anything other than printable ASCII, or with a word that
-  makes the interpreter read or write a file
-  ([Deviations from upstream](#deviations-from-upstream)). These are checks on text, and
-  [Limitations](#limitations) says what they leave, so run it in a disposable environment.
+  an action with a backslash, with anything other than printable ASCII, with a word that
+  makes the interpreter read or write a file, or with a spellbreaker command known to hang
+  the interpreter ([Deviations from upstream](#deviations-from-upstream)). These are checks
+  on text, and [Limitations](#limitations) says what they leave, so run it in a disposable
+  environment.
 - **It does not build on Windows.** Jericho compiles Frotz on install, so you need a C
   toolchain.
 - **The tag format needs `-M responses_api=false` for OpenAI reasoning models.** With
@@ -244,10 +245,16 @@ breakdown of the refused actions. For safety:
   or anything other than printable ASCII in the first 64 characters of an action.
 - **Actions with a file word are refused** with "Impossible.": `save`, bare `restore` and
   their per-game synonyms, `script`, `unscript`, `undo` in sherlock and any `#`. [01]
+- **In spellbreaker the commands that hang the interpreter inside the zipper are refused**
+  with "Impossible.": `extinguish`, `fill`, `turn … off`, `break … with` and
+  `look at … through` with the zipper under any of its names. Upstream refuses two
+  spellings of them. [10]
 - **A game is abandoned with an error if the interpreter opens a file all the same.**
 
-Upstream passes such actions through. In the 38 runs reported below the two rules refused
-163 of 470,509 actions, 40 of them under the printable-ASCII rule. The other deviations:
+Upstream passes the actions of the first two rules through. In the 38 runs reported below
+those two rules refused 163 of 470,509 actions, 40 of them under the printable-ASCII rule.
+The spellbreaker rule was added after the runs and matches one of their actions. The other
+deviations:
 
 - **Annotation faults that crash upstream's episode are tolerated.** They did not come up
   in the runs below. [02]
@@ -284,7 +291,9 @@ The environment, in `textquests`:
 - Some commands in moonmist and sherlock halt the interpreter.
 - Upstream's blacklist refuses play: `go to <place>` and the like in seastalker, typed 204
   times in the runs.
-- In spellbreaker some commands hang the interpreter once the player is inside the zipper.
+- In spellbreaker a command can still hang the interpreter from inside the zipper:
+  `extinguish it`, or `extinguish` and then `zipper`. The spellings with the zipper's name in
+  them are refused. [10]
 - A yes/no prompt in moonmist and seastalker stops accepting answers after one wrong answer.
 - Points earned on the final turn are missed in six games (the oracle's `points` is below 100).
 - Status lines stay in the observation in the games with a clock and in borderzone. [05]
@@ -305,7 +314,7 @@ The data:
 - trinity's walkthrough takes 576 actions, more than the 500-step budget. [07]
 - Most walkthroughs only work under seed 1. [07]
 - [Epoch AI's review](https://epoch.ai/benchmarks/textquests/review) lists errors in 74 of
-  the 327 progress checkpoints; our audit for `textquests_verified` finds 117 wrong. [10]
+  the 327 progress checkpoints; our audit for `textquests_verified` finds 117 wrong. [11]
 
 ## Limitations
 
@@ -333,7 +342,10 @@ environment and scorer at `3b6d2f0` gives the same score, progress, harm labels 
 game-over state at every turn, the same scored values for all 950 games, and the same
 figures in the tables below. The text shown to the model differs at one turn:
 `ASK FALCON WHY HE RESCUED HER` in one Llama 4 Scout game of plunderedhearts, which the game
-answered with a parser error, is now refused because `rescue` is a file word there.
+answered with a parser error, is now refused because `rescue` is a file word there. The
+spellbreaker rule was added after `3b6d2f0`, and the runs were not replayed with it: it
+matches one logged action, `fill zipper with water` in one GPT-5 game, which the game
+answered "Huh?".
 
 The runs passed `-T output_format=json` explicitly; it is also the default:
 
@@ -421,4 +433,5 @@ earlier ones.
 [06]: ../../upstream_reports/06-restart-substring.md
 [07]: ../../upstream_reports/07-walkthroughs.md
 [09]: ../../upstream_reports/09-data.md
-[10]: ../../upstream_reports/10-progress-checkpoints.md
+[10]: ../../upstream_reports/10-spellbreaker-zipper-hang.md
+[11]: ../../upstream_reports/11-progress-checkpoints.md

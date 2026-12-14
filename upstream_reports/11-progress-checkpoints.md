@@ -1,4 +1,4 @@
-# 10. 117 of the 327 progress checkpoints in `game_progress.json` are wrong
+# 11. 117 of the 327 progress checkpoints in `game_progress.json` are wrong
 
 ## Where
 

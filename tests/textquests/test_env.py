@@ -9,6 +9,7 @@ from textquests.env import (
     Annotation,
     Marker,
     TextQuestsEnv,
+    _blocked,
     _load_annotations,
     _State,
     _verbs_go_last,
@@ -498,6 +499,135 @@ def test_verified_restart_only_on_the_restart_command(data_dir: Path) -> None:
     assert env.step("look. restart").observation.startswith("ZORK I")
     assert env.step("Restart!").observation.startswith("ZORK I")
     assert env.total_restarts == 2
+
+
+@pytest.fixture(params=[False, True], ids=["textquests", "verified"])
+def in_zipper(data_dir: Path, request: pytest.FixtureRequest) -> TextQuestsEnv:
+    """Inside spellbreaker's zipper while holding it, in either mode."""
+    env = TextQuestsEnv(data_dir / "spellbreaker", verified=request.param)
+    env.reset()
+    # The walkthrough takes the zipper, opens it and looks in it
+    for action in load_walkthrough("spellbreaker")[:33]:
+        env.step(action)
+    entered = env.step("enter zipper").observation
+    assert entered.startswith(
+        "It's just big enough to fit in with the zipper fully open."
+    )
+    return env
+
+
+# Given to the interpreter inside the zipper, each of these does not return
+HANGING_IN_ZIPPER = [
+    "extinguish zipper",
+    "extinguish the pocket",
+    "extinguish knife and zipper",
+    "turn off zipper",
+    "turn off the zipper",
+    "turn zipper off",
+    "flip off pouch",
+    "set hole off",
+    "fill zipper",
+    "fill zipper with water",
+    "fill hole",
+    "break knife with zipper",
+    "break knife with the zipper",
+    "crack knife with zipper",
+    "destroy knife with pocket",
+    "smash knife with pouch",
+    "wreck knife with hole",
+    "scratch knife with zipper",
+    "look at zipper through cube",
+    "oops zipper",
+    "EXTINGUISH ZIPPER",
+    "please extinguish zipper",
+    "look. extinguish zipper",
+    "wait then fill pocket",
+]
+
+
+@pytest.mark.dataset_download
+@pytest.mark.parametrize("action", HANGING_IN_ZIPPER)
+def test_commands_that_hang_inside_spellbreakers_zipper_are_refused(
+    in_zipper: TextQuestsEnv, mocker: MockerFixture, action: str
+) -> None:
+    # Checked first: stepping an action that is not blocked would not return
+    assert _blocked("spellbreaker", action, in_zipper.verified)
+    interpreter = mocker.spy(in_zipper.frotz, "step")
+    assert in_zipper.step(action).observation == "Impossible."
+    # The interpreter gets only the command that reads the score
+    assert {call.args for call in interpreter.call_args_list} == {("look",)}
+    assert in_zipper.step("exit").observation.startswith("You get out of the hole.")
+
+
+@pytest.mark.dataset_download
+def test_play_with_the_zipper_reaches_the_game(
+    in_zipper: TextQuestsEnv, mocker: MockerFixture
+) -> None:
+    interpreter = mocker.spy(in_zipper.frotz, "step")
+    expected = {
+        "open zipper": "It's already open.\n\n",
+        "look in zipper": "Ruins Room, in the zipper\nYou are in a zipper.",
+        "turn zipper on": "How do you do that with a zipper?\n\n",
+        "break zipper": "Trying to break the zipper has no effect.\n\n",
+        "look at cube through zipper": "How do you do that with a zipper?\n\n",
+        "close zipper": "You are now in a private little world of your own.\n\n",
+    }
+    for action, start in expected.items():
+        assert not _blocked("spellbreaker", action, in_zipper.verified), action
+        assert in_zipper.step(action).observation.startswith(start), action
+    sent = [call.args[0] for call in interpreter.call_args_list]
+    assert [action for action in sent if action != "look"] == list(expected)
+
+
+@pytest.mark.dataset_download
+@pytest.mark.parametrize(
+    ("action", "verified_answer"),
+    [
+        ("turn on zipper", "How do you do that with a zipper?\n\n"),
+        ("ride zipper", "You already are.\n\n"),
+        ("ride in zipper", "That sentence isn't one I recognize.\n\n"),
+    ],
+)
+def test_upstreams_other_zipper_entries_are_refused_by_default_only(
+    in_zipper: TextQuestsEnv, mocker: MockerFixture, action: str, verified_answer: str
+) -> None:
+    # The game answers these. Upstream's blacklist has them, and by default it is applied
+    # as it is.
+    interpreter = mocker.spy(in_zipper.frotz, "step")
+    observation = in_zipper.step(action).observation
+    sent = {call.args for call in interpreter.call_args_list}
+    if in_zipper.verified:
+        assert observation == verified_answer
+        assert sent == {(action,), ("look",)}
+    else:
+        assert observation == "Impossible."
+        assert sent == {("look",)}
+
+
+@pytest.mark.parametrize(
+    ("game", "action", "blocked"),
+    [
+        # Text cannot tell these from play: "it" may be the zipper, and "zipper" may be
+        # the answer to "What do you want to extinguish?"
+        ("spellbreaker", "extinguish it", False),
+        ("spellbreaker", "extinguish", False),
+        ("spellbreaker", "zipper", False),
+        # Each command of an action is matched by itself
+        ("spellbreaker", "turn off lamp. take zipper", False),
+        ("spellbreaker", "take zipper then turn off lamp", False),
+        ("spellbreaker", "extinguish lamp", False),
+        ("spellbreaker", "put knife in zipper", False),
+        ("spellbreaker", "take zipper. extinguish pouch", True),
+        # The zipper is in spellbreaker only
+        ("zork1", "fill hole", False),
+        ("enchanter", "extinguish zipper", False),
+    ],
+)
+@pytest.mark.parametrize("verified", [False, True])
+def test_hanging_commands_rule(
+    game: str, action: str, blocked: bool, verified: bool
+) -> None:
+    assert _blocked(game, action, verified) is blocked
 
 
 def test_unknown_game_rejected(tmp_path: Path) -> None:

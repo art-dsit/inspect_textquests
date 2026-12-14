@@ -691,9 +691,10 @@ def _blocked(game: str, action: str, verified: bool) -> bool:
     """Whether the action is refused without reaching the interpreter.
 
     Refused in both modes: text outside INTERPRETER_SAFE_RE, a "#" (the debugging verbs
-    "#record", "#command" and "#random" left in many of the games), and a file word anywhere
-    in the action. By default the rest is upstream's blacklist, matched against the whole
-    action as upstream matches it. The verified environment has its own rules.
+    "#record", "#command" and "#random" left in many of the games), a file word anywhere
+    in the action, and a command of the action that is one of HANGING_COMMANDS. By default
+    the rest is upstream's blacklist, matched against the whole action as upstream matches
+    it. The verified environment has its own rules.
     """
     if not INTERPRETER_SAFE_RE.fullmatch(action) or "#" in action:
         return True
@@ -701,17 +702,14 @@ def _blocked(game: str, action: str, verified: bool) -> bool:
     words = {word[:DICTIONARY_WORD_LENGTH] for word in WORD_RE.findall(lowered)}
     if words & FILE_WORD_PREFIXES[game]:
         return True
+    if _hangs(game, lowered):
+        return True
     if not verified:
         return any(re.search(bad, lowered) for bad in UPSTREAM_BAD_ACTIONS[game])
     return (
         bool(words & SESSION_WORD_PREFIXES)
         or _has_debug_word(game, lowered)
         or _has_hint_command(game, lowered)
-        or any(
-            re.search(bad, command)
-            for command in COMMAND_SEPARATOR_RE.split(lowered)
-            for bad in HANGING_COMMANDS.get(game, ())
-        )
     )
 
 
@@ -730,6 +728,14 @@ def _has_hint_command(game: str, lowered: str) -> bool:
         if kept and {word[:HINT_WORD_LENGTH] for word in kept} <= hint_words:
             return True
     return False
+
+
+def _hangs(game: str, lowered: str) -> bool:
+    return any(
+        re.search(bad, command)
+        for command in COMMAND_SEPARATOR_RE.split(lowered)
+        for bad in HANGING_COMMANDS.get(game, ())
+    )
 
 
 def _verbs_go_last(markers: list[Marker]) -> list[Marker]:

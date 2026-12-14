@@ -22,7 +22,7 @@ text of 117 wrong, 40 of the review's 50 among them:
 - seven can be scored on the first move by typing the checkpoint's own words, which the
   parser quotes back ("You can't see any bolt cutter here").
 
-[Report 10](../../upstream_reports/10-progress-checkpoints.md) has worked examples of each
+[Report 11](../../upstream_reports/11-progress-checkpoints.md) has worked examples of each
 kind and the replacement texts.
 
 ## What the task changes
@@ -95,7 +95,8 @@ with the `json` output format and 10 attempts at a parseable reply):
     spellbreaker, and `otr0`, `oflg0` and `oflg1`, which get the parser's "I don't know the
     word".
   - In spellbreaker the commands that hang the interpreter once the player is inside the
-    zipper are refused under each of the zipper's names: upstream's `turn off zipper` and
+    zipper are refused under each of the zipper's names, as in `textquests`
+    ([deviations.md](deviations.md#for-safety)): upstream's `turn off zipper` and
     `break … with zipper`, and also `extinguish`, `fill`, `turn … off`, `look at … through`
     and an `oops` that names the zipper.
   - `restores` counts across restarts.

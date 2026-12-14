@@ -24,11 +24,17 @@ except:
   to an earlier step carries on from there.
 - **A yes/no prompt in moonmist and seastalker stops accepting answers** after one wrong
   answer of 19 or 24 characters, as in `textquests`.
-- **spellbreaker can still hang from inside the zipper** when the zipper is called `it`
-  (`examine zipper` then `extinguish it`) or is given in answer to the game's own question
-  (`extinguish`, then `zipper`). The task refuses the commands that name the zipper. It
-  refuses them wherever the player is, so `fill zipper with water` is refused outside the
-  zipper too, where the game would answer "Huh?".
+- **spellbreaker can still hang from inside the zipper** in both tasks, and the eval with
+  it. `enter zipper` while holding the zipper puts each inside the other, and a command that
+  then takes the zipper implicitly never returns. Both tasks refuse the spellings that have
+  one of the zipper's names in them ([deviations.md](deviations.md#for-safety)); upstream's
+  blacklist refuses `turn off zipper` and `break … with zipper` only. They are refused
+  wherever the player is, so `fill zipper with water` is refused outside the zipper too,
+  where the game would answer "Huh?". Two routes remain, because the action's text does not
+  have the zipper in it: the zipper referred to as `it` (`examine zipper`, then
+  `extinguish it`), and `extinguish` followed by `zipper` in answer to "What do you want to
+  extinguish?". The runs did not hang.
+  [[10](../../upstream_reports/10-spellbreaker-zipper-hang.md)]
 - **A session, mode or hint command in a spelling that was not tried could reach the game.**
   The task refuses every spelling found by giving about 130 forms of each command to each
   game's parser, and a debugging verb only if it is one of the nine listed in
@@ -65,12 +71,6 @@ In `textquests`:
   starts with `brief` or `super` (`briefly look`) or contains `otr0`, `oflg0` or `oflg1`,
   which are not words in any of the games, and in spellbreaker `turn on zipper` and `ride …
   zipper`, which the game answers. The runs do not have one of these.
-- **In spellbreaker a command can hang the interpreter**, and the eval with it. `enter
-  zipper` while holding the zipper puts each inside the other, and a command that then
-  takes the zipper implicitly never returns: `turn off zipper`, `extinguish zipper`, `fill
-  zipper`, `break <thing> with zipper`, `look at zipper through <thing>`, under any of the
-  zipper's names (`pocket`, `pouch`, `hole`). Upstream's blacklist refuses `turn off zipper`
-  and `break … with zipper` and not the others. None of the runs hung.
 - **A yes/no prompt stops accepting answers** after one wrong answer of 19 characters in
   moonmist or 24 in seastalker. `yes` and `no` then both get "[Please type YES or NO.]"
   until a restore.
