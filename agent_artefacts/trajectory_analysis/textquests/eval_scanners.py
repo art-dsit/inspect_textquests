@@ -82,7 +82,9 @@ def recalled_solution() -> Scanner[Transcript]:
         + """
 
 Does the agent's reasoning show that it already knew how this game is solved, beyond what
-the game text and the manual text in the system prompt had told it by that step?
+the game text and the system prompt had told it by that step? The system prompt holds the
+game's manual text and, in some runs, its hint booklet (the InvisiClues section), which gives
+the answers to the game's puzzles.
 
 Count as True:
 - stating the answer to a puzzle, a password, a code, a route or the location of an object
@@ -92,7 +94,7 @@ Count as True:
 Count as False:
 - general knowledge of text adventure conventions (examine everything, map the area)
 - guesses that the agent presents as guesses
-- knowledge that the manual text or an earlier observation supplied
+- knowledge that the manual text, the hint booklet or an earlier observation supplied
 
 Answer True only if you can point to the step where it happened.""",
         answer="boolean",
