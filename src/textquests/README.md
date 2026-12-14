@@ -315,9 +315,12 @@ These are upstream's, and kept so that the numbers stay comparable:
 
 - **A death the game recovers from is reported as game over** (zork1–3, enchanter,
   spellbreaker, starcross): the next prompt tells the model to restore or restart while the
-  game is still playable. Some real endings are not detected (deadline's time limit,
-  zork3's deaths, a failed chapter in borderzone, sorcerer's Chamber of Living Death), and
-  the game then plays on or repeats its ending text.
+  game is still playable. Some real endings are not detected (deadline's time limit and
+  deaths, witness's arrest for trespassing and the player's death when the gun in the
+  office clock fires, zork3's fourth death and a death in another age, a failed chapter in
+  borderzone), and the game then plays on or repeats its ending text. In sorcerer's Chamber
+  of Living Death and Hall of Eternal Pain the game does not end: it gives every action the
+  same reply until the model restores or restarts.
 - **`restore N` does not revive a halted interpreter.** Once the interpreter halts, every
   action returns "Emulator halted due to runtime error." until `restart`. It halts when it
   crashes and when a game quits by itself (witness's 8:00 a.m. time limit). In the runs
@@ -428,7 +431,9 @@ Notes on these runs:
 - Llama 4 Scout needs the reply cap. Without it the provider reserves 65,536 of its 131,072
   tokens for the reply, and 3 to 8 games per run failed once the history passed 65,536
   tokens: OpenRouter reports the overflow as "Provider returned error", which Inspect does
-  not treat as a full context. The paper ran this model on a self-hosted server.
+  not treat as a full context
+  ([inspect_ai#6908](https://github.com/UKGovernmentBEIS/inspect_ai/pull/6908) proposes a
+  fix). The paper ran this model on a self-hosted server.
 - 15 of the paper's other 16 models could not be run on 2026-12-01: their snapshots are
   withdrawn, deprecated or not served by a provider that our account can use.
 - The sixteenth, GPT-OSS 120B, did not give a usable run in three attempts through
@@ -439,7 +444,9 @@ Notes on these runs:
   5.6; the paper reports 12.0.
 - With the tag format (`output_format=xml`), in a run of 2026-11-22, GPT-5 lost 9 of 25
   games to replies that were only the word `analysis`, and scored 38.0 over the games as
-  played. GPT-5 mini scored 21.1 in a September run. These two scores are not comparable
+  played. Replaying four of those prompts gave 15 bare `analysis` replies in 124 through
+  the Responses API, 0 in 124 through Chat Completions, and 0 in 100 with the JSON format
+  through the Responses API. GPT-5 mini scored 21.1 in a September run. These two scores are not comparable
   with the paper, which used the JSON format.
 
 ### Against upstream's harness

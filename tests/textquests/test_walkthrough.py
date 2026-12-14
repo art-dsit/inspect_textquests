@@ -97,6 +97,7 @@ def test_oracle_task_finishes_every_game() -> None:
         max_samples=len(GAMES),
     )
     assert log.status == "success" and log.samples
+    assert sorted(str(sample.id) for sample in log.samples) == sorted(GAMES)
     for sample in log.samples:
         assert sample.scores
         value = sample.scores["textquests_scorer"].value

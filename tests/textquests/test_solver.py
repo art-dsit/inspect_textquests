@@ -312,9 +312,10 @@ def test_message_limit_still_scores_partial_run() -> None:
     sample = first_sample(log)
     assert sample.limit is not None and sample.limit.type == "message"
     value = score_value(sample)
-    assert value["steps"] >= 3
-    assert value["progress"] in (0, 5)
+    # 7 messages are the system prompt and three turns, which stop short of the Kitchen
+    assert (value["steps"], value["progress"]) == (3, 0)
     store = sample.store_as(TextQuestsStore)
+    assert [entry.action for entry in store.log] == actions[:3]
     assert store.ended == "", "the solver was interrupted, not completed"
 
 
