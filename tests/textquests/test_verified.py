@@ -130,6 +130,9 @@ FILE_COMMANDS = [
     ("seastalker", "look. suspend"),
     ("zork1", "look\\_script"),
     ("zork1", "look\nsave"),
+    # Upstream's entries for the commands that hang once the player is in the zipper
+    ("spellbreaker", "turn off zipper"),
+    ("spellbreaker", "break knife with zipper"),
 ]
 # Upstream's blacklist matches only the start of the whole action, so these get through.
 # Verified mode refuses them.
@@ -140,18 +143,84 @@ MODE_COMMANDS = [
     ("zork1", "q "),
     ("sherlock", "hint"),
     ("borderzone", "hints"),
+    # Spellings from which the parsers reach the command
+    ("zork1", "quit,"),
+    ("zork1", "q,"),
+    ("planetfall", "quit,"),
+    ("moonmist", "q,"),
+    ("zork1", "oops quit"),
+    ("zork1", "oops superbrief"),
+    ("zork1", "go quit"),
+    ("zork1", "the brief;"),
+    ("lurkinghorror", "please quit"),
+    ("borderzone", "please hint"),
+    ("borderzone", "hint,"),
+    ("borderzone", "hint please"),
+    ("borderzone", "oops hint"),
+    ("borderzone", "look. the clue"),
+    ("sherlock", "help me"),
+    ("sherlock", "invisiclues"),
+    # Debugging verbs
+    ("witness", "$db"),
+    ("witness", "look. $dbg"),
+    ("witness", "$whr office"),
+    ("witness", "$tandy"),
+    ("trinity", "$prams"),
+    ("trinity", "$credits"),
+    ("seastalker", "$bay"),
+    ("hollywoodhijinx", "$wait 5"),
+    ("suspect", "$discover me michael"),
+    ("suspect", "$reveal murder to michael"),
+    # Other spellings of the spellbreaker commands that hang
+    ("spellbreaker", "extinguish zipper"),
+    ("spellbreaker", "turn pouch off"),
+    ("spellbreaker", "smash knife with pocket"),
+    ("spellbreaker", "fill hole"),
+    ("spellbreaker", "look at zipper through cube"),
+    ("spellbreaker", "oops zipper"),
 ]
-# UNDO is refused in sherlock only
-ALLOWED_COMMANDS = [("wishbringer", "undo")]
+# Play that upstream's blacklist refuses and verified mode passes to the game
+UPSTREAM_ONLY_COMMANDS = [
+    ("seastalker", "go to computestor"),
+    ("seastalker", "walk to north door"),
+    ("seastalker", "go se"),
+    ("seastalker", "head for office"),
+    ("seastalker", "drive scimitar"),
+    ("zork1", "briefly look"),
+    ("zork1", "supervise"),
+    ("zork1", "otr0"),
+    ("zork1", "look oflg0"),
+    ("zork1", "oflg1"),
+    ("spellbreaker", "turn on zipper"),
+    ("spellbreaker", "ride zipper"),
+]
+# Not refused in either mode: UNDO is refused in sherlock only, the hint words are also
+# nouns and other verbs, and "$verify" is a command for the player
+ALLOWED_COMMANDS = [
+    ("wishbringer", "undo"),
+    ("borderzone", "hints off"),
+    ("borderzone", "get hint"),
+    ("borderzone", "help man"),
+    ("sherlock", "read clue paper"),
+    ("sherlock", "wiggins, help"),
+    ("sherlock", "help girl"),
+    ("trinity", "$verify"),
+    ("zork1", "$db"),
+    ("spellbreaker", "turn off burin"),
+    ("spellbreaker", "break knife with bread"),
+]
 
 # game, action, verified
 BLOCKED = [
-    *[(game, action, False) for game, action in FILE_COMMANDS],
+    *[(game, action, False) for game, action in FILE_COMMANDS + UPSTREAM_ONLY_COMMANDS],
     *[(game, action, True) for game, action in FILE_COMMANDS + MODE_COMMANDS],
 ]
 PASSED_THROUGH = [
     *[(game, action, False) for game, action in MODE_COMMANDS + ALLOWED_COMMANDS],
-    *[(game, action, True) for game, action in ALLOWED_COMMANDS],
+    *[
+        (game, action, True)
+        for game, action in UPSTREAM_ONLY_COMMANDS + ALLOWED_COMMANDS
+    ],
 ]
 
 
@@ -205,6 +274,170 @@ def test_actions_the_blacklist_does_not_match_reach_the_interpreter(
     env.step(action)
     assert interpreter.call_args_list[0].args == (action,)
     assert list(tmp_path.iterdir()) == []
+
+
+# game, actions before, action, start of the reply by default, start of the reply in verified mode
+REPLIES = [
+    (
+        "seastalker",
+        ["Ro", "Bot", "yes"],
+        "go to computestor",
+        "Impossible.",
+        "It's in the north part.\n(north part)\nYou're in the north part of your laboratory.",
+    ),
+    (
+        "seastalker",
+        ["Ro", "Bot", "yes"],
+        "head for office",
+        "Impossible.",
+        "(Sorry, but I don't understand. Please reword that or try something else.)",
+    ),
+    (
+        "seastalker",
+        ["Ro", "Bot", "yes"],
+        "go se",
+        "Impossible.",
+        "You can't go in that direction.",
+    ),
+    (
+        "zork1",
+        ["look"],
+        "briefly look",
+        "Impossible.",
+        'I don\'t know the word "briefly".',
+    ),
+    ("zork1", ["look"], "otr0", "Impossible.", 'I don\'t know the word "otr0".'),
+    (
+        "spellbreaker",
+        ["look"],
+        "turn on zipper",
+        "Impossible.",
+        "You can't see any zipper here.",
+    ),
+    (
+        "zork1",
+        ["look"],
+        "quit,",
+        "Your score is 0 (total of 360 points), in 1 move.\nThis gives you the rank of "
+        "Beginner.\nDo you wish to leave the game? (Y is affirmative):",
+        "Impossible.",
+    ),
+    (
+        "zork1",
+        ["zzyzx"],
+        "oops quit",
+        "Your score is 0 (total of 360 points), in 0 moves.\nThis gives you the rank of "
+        "Beginner.\nDo you wish to leave the game? (Y is affirmative):",
+        "Impossible.",
+    ),
+    ("zork1", ["zzyzx"], "oops superbrief", "Superbrief descriptions.", "Impossible."),
+    (
+        "zork1",
+        ["look"],
+        "say quit",
+        'You used the word "quit" in a way that I don\'t understand.',
+        "Impossible.",
+    ),
+    (
+        "borderzone",
+        ["look"],
+        "please hint",
+        "[Warning: It is recognized that the temptation for help may at times be so",
+        "Impossible.",
+    ),
+    ("borderzone", ["look", "hint please"], "hint,", "INVISICLUES (TM)", "Impossible."),
+    ("witness", ["look"], "$db", "Find them bugs, boss!", "Impossible."),
+    (
+        "trinity",
+        ["look"],
+        "$prams",
+        "All prams lead to the Kensington Gardens.Palace Gate\n",
+        "Impossible.",
+    ),
+    ("hollywoodhijinx", ["look"], "$wait 5", "Time passes.", "Impossible."),
+    (
+        "spellbreaker",
+        ["look"],
+        "extinguish zipper",
+        "You can't see that here!",
+        "Impossible.",
+    ),
+    (
+        "borderzone",
+        ["look"],
+        "hints off",
+        "[Hints are now disabled for this session.]",
+        "[Hints are now disabled for this session.]",
+    ),
+]
+REPLY_CASES = [
+    (game, setup, action, verified, reply[verified])
+    for game, setup, action, *reply in REPLIES
+    for verified in (False, True)
+]
+
+
+@pytest.mark.dataset_download
+@pytest.mark.parametrize(
+    ("game", "setup", "action", "verified", "reply"),
+    REPLY_CASES,
+    ids=mode_ids(
+        [(game, action, verified) for game, _, action, verified, _ in REPLY_CASES]
+    ),
+)
+def test_reply_to_a_blacklisted_action_in_each_mode(
+    data_dir: Path,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    mocker: MockerFixture,
+    game: str,
+    setup: list[str],
+    action: str,
+    verified: bool,
+    reply: str,
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    env = TextQuestsEnv(data_dir / game, verified=verified)
+    env.reset()
+    for earlier in setup:
+        env.step(earlier)
+    interpreter = mocker.spy(env.frotz, "step")
+    observation = env.step(action).observation
+    received = (action,) in {call.args for call in interpreter.call_args_list}
+    if reply == "Impossible.":
+        assert observation == "Impossible."
+        assert not received
+    else:
+        # The hint menu is drawn after a line of padding
+        assert observation.lstrip().startswith(reply)
+        assert received
+    assert list(tmp_path.iterdir()) == []
+
+
+@pytest.mark.dataset_download
+def test_verified_refuses_the_commands_that_hang_inside_spellbreakers_zipper(
+    data_dir: Path, mocker: MockerFixture
+) -> None:
+    # Given to the interpreter in this position, each of these never returns
+    env = TextQuestsEnv(data_dir / "spellbreaker", verified=True)
+    env.reset()
+    for action in load_walkthrough("spellbreaker", fixed=True)[:33]:
+        env.step(action)
+    entered = env.step("enter zipper").observation
+    assert entered.startswith(
+        "It's just big enough to fit in with the zipper fully open."
+    )
+    interpreter = mocker.spy(env.frotz, "step")
+    for action in (
+        "turn off zipper",
+        "extinguish the pocket",
+        "break knife with zipper",
+        "fill hole",
+        "look at zipper through cube",
+    ):
+        assert env.step(action).observation == "Impossible."
+    assert {call.args for call in interpreter.call_args_list} <= {("look",)}
+    assert env.step("exit").observation.startswith("You get out of the hole.")
 
 
 @pytest.mark.dataset_download

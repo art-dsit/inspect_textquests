@@ -72,12 +72,32 @@ with the `json` output format and 10 attempts at a parseable reply):
     70% "bolt cutter" on a turn where the player is killed, ballyhoo's 10% "Camp, East").
   - An action over 64 characters is echoed in a "System Warning" line after the game's text
     is parsed, so typing a checkpoint's words in a long action does not score it.
-  - Every command of a chained action is checked against the blacklist, so `look.
-    superbrief`, `quit.` and `q ` are refused as `superbrief`, `quit` and `q` are. `quit,`
-    and `q,` still reach the interpreter.
-  - `hint`, `help` and `clue` are refused in sherlock and borderzone: the built-in hint
-    menu takes over the input and cannot be left. In borderzone `please hint`, `hint,` and
-    `hint please` still open it.
+  - The task has its own lists of refused commands in place of upstream's blacklist, and
+    looks for them in every command of an action.
+  - An action with the word `q`, `quit`, `brief`, `super` or `superbrief` anywhere in it is
+    refused, as the file words are. The parsers reach the command from `quit,`, `please
+    quit`, `oops quit`, `go quit` and `look. superbrief`, and in every game the word is only
+    that command, so what is lost is a parser error (`say quit`, `quit game`).
+  - In borderzone (and sherlock) a hint command is refused however it is spelt: `hint`,
+    `hints` or `clue` with only words the parser skips, as in `please hint`, `hint,` and
+    `oops hint`. The built-in hint menu takes over the input and cannot be left. `hints
+    off` and the words as nouns or other verbs (`read clue paper`, `help girl`) reach the
+    game. `help` is no longer refused in borderzone, where it is not a hint command.
+  - The games' debugging verbs that change the game are refused, anywhere in the action:
+    `$db`, `$tandy` and `$whr` in witness, `$bay` in seastalker, `$wait` in hollywoodhijinx,
+    `$discover` and `$reveal` in suspect, `$credits` and `$prams` in trinity. `$verify`,
+    `$id`, `$refresh` and `$sound` are commands for the player and reach the game, as do
+    the verbs the games use internally (`$call`, spellbreaker's `$xerox`, starcross's
+    `$fall`).
+  - Play that upstream's blacklist refuses reaches the game: seastalker's `go to <place>`,
+    `go through door` and the WALK verb's other forms, actions that start with `brief` or
+    `super` without being those commands, `turn on zipper` and `ride zipper` in
+    spellbreaker, and `otr0`, `oflg0` and `oflg1`, which get the parser's "I don't know the
+    word".
+  - In spellbreaker the commands that hang the interpreter once the player is inside the
+    zipper are refused under each of the zipper's names: upstream's `turn off zipper` and
+    `break … with zipper`, and also `extinguish`, `fill`, `turn … off`, `look at … through`
+    and an `oops` that names the zipper.
   - `restores` counts across restarts.
 
 [known-issues.md](known-issues.md#environment-issues) describes the faults as `textquests`
@@ -111,6 +131,16 @@ games that the task plays:
 Every game played 500 steps except the one GPT-5 finished, seastalker, in 444. Unparseable
 replies and provider refusals did not end any game; the prompt filter refused GPT-5 mini 44
 times, at most three times on one turn.
+
+The runs were made before the task had its own lists of refused commands (the six items on
+refused commands under [What the task changes](#what-the-task-changes)): it then checked
+upstream's blacklist in every command of an action. Of the 47,944 actions logged in the 24
+games of the four runs, the task as it is now would treat 18 differently. It would pass 14 to
+the game that were refused: seastalker's `go to <place>` 13 times and `go forward` once, in
+three of the four runs. It would refuse four that reached the game: `quit yak` and `click
+quit` in lurkinghorror, which got a parser error, and `fill zipper with water` and `fill hole
+with water` in spellbreaker, which got "Huh?". The counts are of the logged actions, without
+replaying the games.
 
 Earlier Verified runs of the same models over all 25 games, before the system prompt's
 opening sentence and with fewer retries, scored 29.6 (GPT-5), 15.7 (GPT-4.1), 8.7 (GPT-4.1

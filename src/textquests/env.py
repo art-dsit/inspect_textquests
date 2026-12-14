@@ -28,11 +28,16 @@ from jericho import FrotzEnv
 from jericho.jericho import UnsupportedGameWarning
 
 from textquests.game_info import (
-    BAD_ACTIONS,
+    DEBUG_WORDS,
     DICTIONARY_WORD_LENGTH,
     FILE_WORD_PREFIXES,
+    HANGING_COMMANDS,
+    HINT_COMMANDS,
+    HINT_WORD_LENGTH,
     MAX_SCORES,
     PACKAGE_SCANS,
+    SESSION_WORD_PREFIXES,
+    SKIPPED_WORDS,
     UNMARKED_ENDINGS,
     UPSTREAM_BAD_ACTIONS,
 )
@@ -144,6 +149,7 @@ HELD_WORD_RE = re.compile(r" ?\d+\]")
 # cursor and function keys, and a NUL crashes the process.
 INTERPRETER_SAFE_RE = re.compile(r"[ -\[\]-~]*")
 WORD_RE = re.compile(r"[a-z0-9]+")
+DEBUG_WORD_RE = re.compile(r"\$[a-z0-9]+")
 # Set in the interpreter while it has a transcript, an input recording or a playback file open
 INTERPRETER_FILE_STREAMS = ("ostream_script", "ostream_record", "istream_replay")
 
@@ -207,8 +213,9 @@ class TextQuestsEnv:
                 print an [EVENT: GAME OVER] marker, read the score on the final turn, strip every
                 status-line redraw, rejoin compressed text split across reads, and restart
                 only on a RESTART command. Also match progress on the text the model is
-                shown, check every command of a chained action against the blacklist,
-                block the hint menus, and keep counting restores across restarts.
+                shown, refuse the session, mode, hint and debugging commands however
+                they are spelt and not the play that upstream's blacklist refuses, and
+                keep counting restores across restarts.
         """
         self.game_folder = Path(game_folder)
         self.verified = verified
@@ -683,11 +690,10 @@ def game_finished(progress: int, score: int, max_score: int) -> bool:
 def _blocked(game: str, action: str, verified: bool) -> bool:
     """Whether the action is refused without reaching the interpreter.
 
-    Refused: text outside INTERPRETER_SAFE_RE, a "#" (the debugging verbs "#record",
-    "#command" and "#random" left in many of the games), and a file word anywhere in the
-    action. The rest of the blacklist is matched against the whole action, as upstream
-    matches it; in verified mode, against each of the commands the parser would run from
-    the line ("look. superbrief", "look then quit").
+    Refused in both modes: text outside INTERPRETER_SAFE_RE, a "#" (the debugging verbs
+    "#record", "#command" and "#random" left in many of the games), and a file word anywhere
+    in the action. By default the rest is upstream's blacklist, matched against the whole
+    action as upstream matches it. The verified environment has its own rules.
     """
     if not INTERPRETER_SAFE_RE.fullmatch(action) or "#" in action:
         return True
@@ -695,14 +701,35 @@ def _blocked(game: str, action: str, verified: bool) -> bool:
     words = {word[:DICTIONARY_WORD_LENGTH] for word in WORD_RE.findall(lowered)}
     if words & FILE_WORD_PREFIXES[game]:
         return True
-    commands = [c.strip() for c in COMMAND_SEPARATOR_RE.split(lowered)]
-    if verified and any(
-        re.search(bad, c) for c in commands for bad in BAD_ACTIONS[game]
-    ):
-        return True
-    return not verified and any(
-        re.search(bad, lowered) for bad in UPSTREAM_BAD_ACTIONS[game]
+    if not verified:
+        return any(re.search(bad, lowered) for bad in UPSTREAM_BAD_ACTIONS[game])
+    return (
+        bool(words & SESSION_WORD_PREFIXES)
+        or _has_debug_word(game, lowered)
+        or _has_hint_command(game, lowered)
+        or any(
+            re.search(bad, command)
+            for command in COMMAND_SEPARATOR_RE.split(lowered)
+            for bad in HANGING_COMMANDS.get(game, ())
+        )
     )
+
+
+def _has_debug_word(game: str, lowered: str) -> bool:
+    return any(
+        word.startswith(DEBUG_WORDS.get(game, ()))
+        for word in DEBUG_WORD_RE.findall(lowered)
+    )
+
+
+def _has_hint_command(game: str, lowered: str) -> bool:
+    """Whether a command of the action is the hint verb with only words the parser skips."""
+    hint_words = HINT_COMMANDS.get(game, frozenset())
+    for command in COMMAND_SEPARATOR_RE.split(lowered):
+        kept = set(WORD_RE.findall(command)) - SKIPPED_WORDS
+        if kept and {word[:HINT_WORD_LENGTH] for word in kept} <= hint_words:
+            return True
+    return False
 
 
 def _verbs_go_last(markers: list[Marker]) -> list[Marker]:

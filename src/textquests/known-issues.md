@@ -22,14 +22,17 @@ except:
 - **moonmist's commands that halt the interpreter still halt it**: `north` or `go down` in
   the secret passage, and `search car`. The turn is reported as game over, and `restore N`
   to an earlier step carries on from there.
-- **seastalker's `go to <place>` is refused**: the task keeps upstream's blacklist.
 - **A yes/no prompt in moonmist and seastalker stops accepting answers** after one wrong
   answer of 19 or 24 characters, as in `textquests`.
-- **The games' debugging verbs reach the interpreter**: `$db` in witness and `$prams` in
-  trinity.
-- **A blacklisted command spelt another way reaches the interpreter**: `quit,` and `q,` get
-  the game's own quit prompt, and in borderzone `please hint`, `hint,` or `hint please`
-  typed twice opens the hint menu.
+- **spellbreaker can still hang from inside the zipper** when the zipper is called `it`
+  (`examine zipper` then `extinguish it`) or is given in answer to the game's own question
+  (`extinguish`, then `zipper`). The task refuses the commands that name the zipper. It
+  refuses them wherever the player is, so `fill zipper with water` is refused outside the
+  zipper too, where the game would answer "Huh?".
+- **A session, mode or hint command in a spelling that was not tried could reach the game.**
+  The task refuses every spelling found by giving about 130 forms of each command to each
+  game's parser, and a debugging verb only if it is one of the nine listed in
+  [verified.md](verified.md#what-the-task-changes).
 
 `textquests_verified` does not play sherlock, so sherlock's halting commands and the text at
 its death, which the corrected environment leaves as they are, do not occur in it.
@@ -53,9 +56,21 @@ In `textquests`:
 - **Some commands halt the interpreter**: in moonmist, `north` or `go down` in the secret
   passage and `search car`; in sherlock, `pour blue bottle on oarlock`, and a command after
   repeated answers to "Which street do you mean".
-- **Upstream's blacklist refuses `go to <place>` in seastalker**, which the game accepts
-  (the pattern is meant for walking in a direction). In the runs models typed it 182 times,
-  in 37 of the 38 seastalker games.
+- **Upstream's blacklist refuses play.** In seastalker it refuses the game's WALK verb
+  (`walk`, `go`, `run`, `proceed`, `head`, `drive`) with anything after it but one of eight
+  compass words, so `go to <place>`, `go through door` and `go se` get "Impossible.". The
+  game accepts them: in the runs models typed such an action 204 times (182 of them `go to
+  <place>`), in 37 of the 38 seastalker games, and each one, given to the game at that point
+  in a replay of its game, got the game's own reply. In every game it refuses any action that
+  starts with `brief` or `super` (`briefly look`) or contains `otr0`, `oflg0` or `oflg1`,
+  which are not words in any of the games, and in spellbreaker `turn on zipper` and `ride …
+  zipper`, which the game answers. The runs do not have one of these.
+- **In spellbreaker a command can hang the interpreter**, and the eval with it. `enter
+  zipper` while holding the zipper puts each inside the other, and a command that then
+  takes the zipper implicitly never returns: `turn off zipper`, `extinguish zipper`, `fill
+  zipper`, `break <thing> with zipper`, `look at zipper through <thing>`, under any of the
+  zipper's names (`pocket`, `pouch`, `hole`). Upstream's blacklist refuses `turn off zipper`
+  and `break … with zipper` and not the others. None of the runs hung.
 - **A yes/no prompt stops accepting answers** after one wrong answer of 19 characters in
   moonmist or 24 in seastalker. `yes` and `no` then both get "[Please type YES or NO.]"
   until a restore.
@@ -80,11 +95,15 @@ In `textquests`:
   the game's text: typing a checkpoint's words in a long action scores it, and in trinity,
   borderzone and sherlock the observation keeps the `>` prompt line that is otherwise
   removed. [[03](../../upstream_reports/03-scored-text-not-game-output.md)]
-- **The games' debugging verbs reach the interpreter**: `$db` in witness, and `$prams` in
-  trinity, which moves the player to another location.
-- **Only actions that start with a blacklisted command are refused**, so `look. superbrief`,
-  `quit.` and `q ` reach the interpreter, and `hint` opens the hint menus of sherlock and
-  borderzone, which cannot be left. [[01](../../upstream_reports/01-file-commands.md)]
+- **The games' debugging verbs reach the interpreter.** witness's `$db` turns on a trace of
+  every action, and with it `$whr <place>` moves the player there; seastalker's `$bay` puts
+  the player in the submarine at sea; hollywoodhijinx's `$wait <n>` passes n turns;
+  suspect's `$discover` and `$reveal` tell a character about the murder; trinity's
+  `$credits` clears the screen and `$prams` prints a line and the room's description.
+- **Only an action that is a blacklisted command, or starts with one, is refused**, so
+  `look. superbrief`, `quit.`, `q `, `quit,`, `please quit` and `oops quit` reach the
+  interpreter, and `hint` opens the hint menus of sherlock and borderzone, which cannot be
+  left. [[01](../../upstream_reports/01-file-commands.md)]
 - **At one death in sherlock the game prints text that depends on what else the process has
   run**: about 8,000 characters of `c  c  c` in one logged game, `mngmm***xdts` when the same
   actions are replayed in a process of their own. Score and progress are the same either

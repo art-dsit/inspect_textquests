@@ -220,6 +220,40 @@ def test_verified_chained_quit_blocked(data_dir: Path) -> None:
 
 
 @pytest.mark.dataset_download
+@pytest.mark.parametrize(
+    ("verified", "reply", "room"),
+    [
+        (False, "Impossible.", "(lab center)\n"),
+        (True, "It's in the north part.\n(north part)\n", "(north part)\n"),
+    ],
+    ids=["default", "verified"],
+)
+def test_seastalker_go_to_a_place(
+    data_dir: Path, verified: bool, reply: str, room: str
+) -> None:
+    # Upstream's blacklist refuses the WALK verb with anything but a compass word
+    env = TextQuestsEnv(data_dir / "seastalker", verified=verified)
+    play(env, ["Ro", "Bot", "yes"])
+    assert env.step("go to computestor").observation.startswith(reply)
+    assert env.step("look").observation.startswith(room)
+
+
+@pytest.mark.dataset_download
+@pytest.mark.parametrize(
+    ("verified", "reply", "traced"),
+    [(False, "Find them bugs, boss!", True), (True, "Impossible.", False)],
+    ids=["default", "verified"],
+)
+def test_witness_debugging_verb(
+    data_dir: Path, verified: bool, reply: str, traced: bool
+) -> None:
+    env = TextQuestsEnv(data_dir / "witness", verified=verified)
+    assert env.step("$db").observation.startswith(reply)
+    # With debugging on the game prints a trace of every action
+    assert ("[Perform: " in env.step("look").observation) == traced
+
+
+@pytest.mark.dataset_download
 def test_verified_overlong_action_is_not_matched_against_checkpoints(
     data_dir: Path,
 ) -> None:

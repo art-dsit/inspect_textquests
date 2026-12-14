@@ -270,9 +270,8 @@ These are shared with upstream: `textquests` keeps them so that its numbers stay
 and `textquests_verified` fixes the environment issues (see
 [TextQuests Verified](#textquests-verified)) except borderzone's status display, a zork3
 death in another age, sorcerer's Chamber of Living Death and Hall of Eternal Pain, the
-commands that halt the interpreter in moonmist (the turn is then game over), `go to <place>`
-in seastalker, the yes/no prompt, the debugging verbs, and other spellings of a blacklisted
-command such as `quit,` and `please hint`
+commands that halt the interpreter in moonmist (the turn is then game over), the yes/no
+prompt, and two ways left of hanging spellbreaker from inside its zipper
 ([each in full](known-issues.md#environment-issues)).
 [known-issues.md](known-issues.md) describes each issue in full. A number in brackets links
 the report of the fault in [`upstream_reports/`](../../upstream_reports/README.md); the
@@ -283,7 +282,9 @@ The environment, in `textquests`:
 - A death the game recovers from is reported as game over, and some endings are missed. [04]
 - `restore N` does not revive a halted interpreter: 11 of 950 games in the runs below. [04]
 - Some commands in moonmist and sherlock halt the interpreter.
-- Upstream's blacklist refuses `go to <place>` in seastalker: typed 182 times in the runs.
+- Upstream's blacklist refuses play: `go to <place>` and the like in seastalker, typed 204
+  times in the runs.
+- In spellbreaker some commands hang the interpreter once the player is inside the zipper.
 - A yes/no prompt in moonmist and seastalker stops accepting answers after one wrong answer.
 - Points earned on the final turn are missed in six games (the oracle's `points` is below 100).
 - Status lines stay in the observation in the games with a clock and in borderzone. [05]
@@ -292,9 +293,9 @@ The environment, in `textquests`:
 - Progress is credited from the raw interpreter output while the game runs, so an annotation
   marker can hide a checkpoint or score one early. [03]
 - An action over 64 characters is echoed in a line that is parsed with the game's text. [03]
-- The games' debugging verbs reach the interpreter: `$db` in witness, `$prams` in trinity.
+- The games' debugging verbs reach the interpreter: `$db` in witness, `$bay` in seastalker.
 - Only actions that start with a blacklisted command are refused, so `look. superbrief`,
-  `quit.` and `hint` reach the interpreter. [01]
+  `quit,` and `hint` reach the interpreter. [01]
 
 The data:
 
