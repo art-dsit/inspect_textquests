@@ -68,7 +68,7 @@ def textquests(
             (the "with clues" leaderboard setting). Off by default.
         max_retries: Attempts to get a parseable reply before abandoning the game. By
             default the upstream harness's for the output format: 3 for "xml", 10 for "json".
-        seed: Z-machine random seed (upstream uses 1).
+        seed: Z-machine random seed (upstream uses 1). 0 seeds from the clock.
         canonicalize_history: Rewrite assistant turns to bare <reasoning>/<action> text in the
             history, as upstream does. Set False to keep the raw model output.
         output_format: Reply format the prompts ask for. "xml" is the maintained upstream
@@ -145,7 +145,7 @@ def textquests_walkthrough(
 
     Args:
         games: Game name or list of game names to run; all 25 by default.
-        seed: Z-machine random seed (upstream uses 1).
+        seed: Z-machine random seed (upstream uses 1). 0 seeds from the clock.
     """
     return Task(
         dataset=games_dataset(games),

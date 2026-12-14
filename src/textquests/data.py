@@ -10,6 +10,7 @@ import hashlib
 import logging
 import os
 import tempfile
+import threading
 import zipfile
 from pathlib import Path
 
@@ -26,6 +27,9 @@ ZIP_ROOT = "textquests"
 
 CACHE_ENV_VAR = "INSPECT_TEXTQUESTS_CACHE"
 
+# Every sample calls ensure_data from its own thread
+_download_lock = threading.Lock()
+
 
 def data_dir() -> Path:
     """One sub-directory per game plus game_progress.json."""
@@ -36,13 +40,14 @@ def data_dir() -> Path:
 def ensure_data() -> Path:
     """Return the data directory, downloading and extracting the zip if needed.
 
-    Concurrent callers are safe: the tree is moved into place with a single rename, so a
-    partial download is never mistaken for a complete one.
+    Threads of one process download it once. Other processes are safe too: the tree is
+    moved into place with a single rename, so a partial download is not used.
     """
     target = data_dir()
-    if not target.is_dir():
-        target.parent.mkdir(parents=True, exist_ok=True)
-        _download_and_extract(target)
+    with _download_lock:
+        if not target.is_dir():
+            target.parent.mkdir(parents=True, exist_ok=True)
+            _download_and_extract(target)
     return target
 
 

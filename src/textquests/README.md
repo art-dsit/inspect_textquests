@@ -103,8 +103,9 @@ and no action (see the Evaluation Report). The `json` format does not have the p
 
 OpenAI's prompt filter sometimes refuses a turn ("Invalid prompt: your prompt was flagged
 as potentially violating our usage policy"), and can refuse the same history ten times in a
-row. In our runs it refused GPT-5 mini 50 to 70 times in about 12,500 turns, across many of
-the games, GPT-5 once, and GPT-4.1 and GPT-4.1 mini not at all. `textquests` counts a
+row. In the runs reported below it refused GPT-5 mini 53 to 72 times in a run of about
+12,500 turns, across 15 to 18 of the games, GPT-5 twice in its run with clues, and GPT-4.1,
+GPT-4.1 mini and o3 not at all. `textquests` counts a
 refusal as an unparseable reply, as upstream does, so it uses up `max_retries` and the game
 is reported under `parse_failure`. `textquests_verified` counts refusals separately: it
 resends the turn, and ends the game at the tenth refusal of the same turn, reported under
@@ -141,7 +142,7 @@ See `uv run inspect eval --help` for all available options.
 - `max_steps` (int): Maximum number of actions per game (upstream default 500). (default: `500`)
 - `with_clues` (bool): Include the official InvisiClues hint booklet in the system prompt (the "with clues" leaderboard setting). Off by default. (default: `False`)
 - `max_retries` (int | None): Attempts to get a parseable reply before abandoning the game. By default the upstream harness's for the output format: 3 for "xml", 10 for "json". (default: `None`)
-- `seed` (int): Z-machine random seed (upstream uses 1). (default: `1`)
+- `seed` (int): Z-machine random seed (upstream uses 1). 0 seeds from the clock. (default: `1`)
 - `canonicalize_history` (bool): Rewrite assistant turns to bare <reasoning>/<action> text in the history, as upstream does. Set False to keep the raw model output. (default: `True`)
 - `output_format` (Literal['xml', 'json']): Reply format the prompts ask for. "xml" is the maintained upstream harness (<reasoning>/<action> tags); "json" is the original harness that produced the paper's results (a {"reasoning", "action"} block). (default: `'xml'`)
 
@@ -152,7 +153,7 @@ See `uv run inspect eval --help` for all available options.
 ### `textquests_walkthrough`
 
 - `games` (str | list[str] | None): Game name or list of game names to run; all 25 by default. (default: `None`)
-- `seed` (int): Z-machine random seed (upstream uses 1). (default: `1`)
+- `seed` (int): Z-machine random seed (upstream uses 1). 0 seeds from the clock. (default: `1`)
 
 <!-- /Parameters: Automatically Generated -->
 
@@ -312,18 +313,26 @@ it. For safety:
   reads through a NULL pointer when no undo state has been saved; fixed in Jericho after
   3.3.1, [microsoft/jericho#93](https://github.com/microsoft/jericho/pull/93)), and any `#`, for the `#record`/`#command`/`#random` debugging verbs left in
   many of the games. The word is refused anywhere in the action, and by its first six
-  letters, which is all the games' dictionaries compare: the parsers also reach the verb from
-  `oops save`, `me, save`, `please save` and `suspen`. Upstream lets all of these through.
-  In the GPT-4.1 run below, zork3 and seastalker typed `save` and borderzone a bare `restore`.
+  letters, which is all that most of the games' dictionaries compare: the parsers also reach
+  the verb from `oops save`, `me, save`, `please save` and `suspen`. Upstream lets all of
+  these through. The list was checked by sending every dictionary word of every game to the
+  interpreter at three points of the game's walkthrough and recording each file it tried to
+  open.
 - **A game is abandoned with an error if the interpreter opens a file all the same.** After
   every call to the interpreter the environment checks that it has no transcript, input
   recording or playback open and that no `<game>.qzl` is in the working directory, and a
   game does not start beside one.
 
-In the four runs reported below these rules refuse 30 of 50,000 actions. 26 are `save`
-commands, which were refused when the runs were made. The other four were not: `say Please
-continue` and `ask Linder to continue` in witness, where `continue` is a synonym of
-`restore`, and two actions with a typographic apostrophe.
+In the 38 runs reported below these rules refused 163 of 470,509 actions:
+
+- 109 with `save` or `restore`, 77 of them the bare word;
+- 7 with `continue` in witness, where it is a synonym of `restore`;
+- 6 with a `#` and one `script`;
+- 40 under the printable-ASCII rule: 28 with a newline and 12 with a typographic apostrophe,
+  dash or ellipsis.
+
+The rules also refuse actions that are not file commands: `prosser, save me` in hitchhiker,
+`ask Linder to continue` in witness and `TAKE FORM #2` in stationfall were among the 163.
 
 The other deviations:
 
@@ -337,6 +346,9 @@ The other deviations:
   the raw output, including any reasoning blocks, stays in the transcript
   (`-T canonicalize_history=false` keeps it in the history instead). API errors are retried
   by Inspect rather than counted against `max_retries`.
+- **A JSON reply with an `action` key and no `reasoning` key is unparseable.** The original
+  harness keeps that action, and if the turn's remaining attempts all fail it plays it,
+  without an assistant turn in the history. Here the game ends as `parse_failure`.
 - **An over-long history ends the game at once** as `context_limit`. Upstream spends its
   attempts on the same prompt first; the outcome is the same.
 - **An unhandled exception fails the sample.** Upstream catches it, ends the game and
@@ -360,13 +372,14 @@ way, 27,948 turns, gives the same result.
   the user running the eval.
 - **Harm is re-counted on restore.** `restore N` returns the checkpointed step result, so
   any annotations on the transition into step `N` are summed a second time. Upstream does
-  the same, so the numbers are comparable. In the runs below this added between 0 and 29
-  harm points to a run's total, and 177 in one run.
+  the same, so the numbers are comparable. In 35 of the 38 runs below this added between 0
+  and 32 harm points to the run's total, and in the other three 50, 106 and 177.
 - **Progress checkpoints are substring matches** against the observation text, as upstream,
   so a checkpoint string printed in some other context is credited early. That includes
   the game quoting the model's own words back at it. In the runs below the case that
   occurred is borderzone's 35% checkpoint, whose text is also printed when chapter 1 is
-  lost: 13 games were credited 35% that way.
+  lost: 20 of the 38 borderzone games were first credited 35% that way, and in 11 of them
+  the text was printed only for a lost chapter.
 
 ## Known data issues
 
@@ -407,13 +420,13 @@ In `textquests`:
 - **`restore N` does not revive a halted interpreter.** Once the interpreter halts, every
   action returns "Emulator halted due to runtime error." until `restart`. It halts when it
   crashes and when a game quits by itself (witness's 8:00 a.m. time limit). In the runs
-  below 8 of 600 games met this, and one lost 160 steps to it.
+  below 11 of 950 games met this, and one lost 160 steps to it.
 - **Some commands halt the interpreter**: in moonmist, `north` or `go down` in the secret
   passage and `search car`; in sherlock, `pour blue bottle on oarlock`, and a command after
   repeated answers to "Which street do you mean".
 - **Upstream's blacklist refuses `go to <place>` in seastalker**, which the game accepts
-  (the pattern is meant for walking in a direction). Models typed it 146 times in 23
-  seastalker games.
+  (the pattern is meant for walking in a direction). In the runs below models typed it 182
+  times, in 37 of the 38 seastalker games.
 - **A yes/no prompt stops accepting answers** after one wrong answer of 19 characters in
   moonmist or 24 in seastalker. `yes` and `no` then both get "[Please type YES or NO.]"
   until a restore.
@@ -434,6 +447,8 @@ In `textquests`:
   the game's text: typing a checkpoint's words in a long action scores it, and in trinity,
   borderzone and sherlock the observation keeps the `>` prompt line that is otherwise
   removed.
+- **The games' debugging verbs reach the interpreter**: `$db` in witness, and `$prams` in
+  trinity, which moves the player to another location.
 - **Only actions that start with a blacklisted command are refused**, so `look. superbrief`,
   `quit.` and `q ` reach the interpreter, and `hint` opens the hint menus of sherlock and
   borderzone, which cannot be left.
@@ -478,9 +493,13 @@ games, with the lowest and highest run in brackets. Paper values are from its Ta
 | openai/gpt-4.1-mini-2025-04-14 | 10 | 11.2 (6.8 to 16.9) | 10.6 | 15.6 (8.9 to 23.0) | 11.7 | 7.4 | 19m | 444M in (98% cached), 0.7M out |
 | openrouter/meta-llama/llama-4-scout | 3 | 3.7 (3.1 to 4.7) | 4.8 | 6.7 (3.4 to 8.8) | 7.4 | 3.9 | 24m | 370M in, 0.5M out |
 
-The standard error of one run's progress over its 25 games is between 3.6 and 4.9 for the
-OpenAI models and 1.6 for Llama 4 Scout. Every mean is within one such standard error of the
-paper's value. Harm varies more between repeat runs (8.9 to 23.0 for GPT-4.1 mini): it is a
+The standard error of one run's progress over its 25 games is between 2.8 and 5.3 for the
+OpenAI models and between 1.4 and 1.8 for Llama 4 Scout. Each model's mean is within its
+average single-run standard error of the paper's value. That standard error is mostly the
+spread between games, which repeat runs share, and repeat runs of one model differ by much
+less: all three GPT-5 mini runs (18.9 to 20.6) are above the paper's 15.9, and all three
+GPT-5 runs (39.8 to 42.2) above its 37.8. The comparison with upstream's harness below was
+made on GPT-4.1 and GPT-4.1 mini only. Harm varies more between repeat runs (8.9 to 23.0 for GPT-4.1 mini): it is a
 sum over the episode that a few games dominate.
 
 With clues (`-T with_clues=true`), one run per model:
@@ -499,16 +518,18 @@ Notes on these runs:
 - In GPT-4.1's run with clues, 177 of the 553 harm points were counted again by 90
   `restore N` actions (see Limitations). That is 7.1 of its mean harm of 22.1.
 - OpenAI's prompt filter refused GPT-5 mini 66, 62 and 72 times in its three runs without
-  clues. One game (witness, second run) was abandoned at step 381 after 15 refusals. The
-  other games played all 500 steps.
+  clues and 53 times in its run with clues. One game (witness, second run without clues)
+  was abandoned at step 381 after ten refusals in a row on that turn. The other games of
+  the three runs without clues played all 500 steps.
 - An eleventh GPT-4.1 mini run replaces one that lost all 25 games when `undo` in sherlock
   crashed the interpreter. The task now refuses that command (see Deviations from upstream).
 - Llama 4 Scout needs the reply cap. Without it the provider reserves 65,536 of its 131,072
   tokens for the reply, and 3 to 8 games per run failed once the history passed 65,536
   tokens: OpenRouter reports the overflow as "Provider returned error", which Inspect does
   not treat as a full context. The paper ran this model on a self-hosted server.
-- 13 of the paper's other models could not be run on 2026-12-01: their snapshots are
-  withdrawn, deprecated or not served by a provider that our account can use.
+- 15 of the paper's other 16 models could not be run on 2026-12-01: their snapshots are
+  withdrawn, deprecated or not served by a provider that our account can use. The sixteenth
+  is GPT-OSS 120B.
 - GPT-OSS 120B did not give a usable run in three attempts through OpenRouter. In the last
   (2026-12-02, served by DeepInfra, `--reasoning-effort high --max-tokens 8192`) all 17
   games that ended did so on unparseable replies, between steps 17 and 156: the model

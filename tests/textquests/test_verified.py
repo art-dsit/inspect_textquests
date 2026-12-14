@@ -120,6 +120,12 @@ FILE_COMMANDS = [
     ("witness", "oops pause"),
     ("stationfall", "rescue"),
     ("stationfall", "floyd, rescue"),
+    ("plunderedhearts", "rescue"),
+    ("plunderedhearts", "look. rescue"),
+    # Upstream refuses "suspend" and "pause" only at the start of the action
+    ("seastalker", "suspen"),
+    ("seastalker", "please pause"),
+    ("seastalker", "look. suspend"),
     ("zork1", "look\\_script"),
     ("zork1", "look\nsave"),
 ]
