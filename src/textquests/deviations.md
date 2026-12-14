@@ -52,23 +52,28 @@ it.
   every dictionary word of every game to the interpreter at three points of the game's
   walkthrough and recording each file it tried to open.
 - **In spellbreaker the commands that hang the interpreter inside the zipper are refused**
-  with "Impossible.". `enter zipper` while holding the zipper puts each inside the other,
-  and a command that then takes the zipper implicitly does not return. That stops the whole
-  eval, because the games run as threads of one process. Refused, in any command of an
-  action and under each of the zipper's names (`zipper`, `pocket`, `pouch`, `hole`):
-  `extinguish <zipper>`, `fill <zipper>`, `turn`, `flip` or `set` with `off` and the zipper,
-  `break`, `crack`, `destroy`, `smash`, `wreck` or `scratch <thing> with <zipper>`,
-  `look at <zipper> through <thing>`, and an `oops` that puts the zipper into the command
-  before it. Upstream's blacklist refuses two spellings, an action that starts
-  `turn off zipper` or `break … with zipper`, and passes the others to the game
-  ([report 10](../../upstream_reports/10-spellbreaker-zipper-hang.md)). The environment
-  cannot tell whether the player is in the zipper, so the commands are refused outside it
-  too, where the game would answer "How do you do that with a zipper?" or "Huh?", and they
-  are refused when `pocket` or `hole` means something else. Two routes remain, because the
-  text of the action does not have the zipper in it: the zipper referred to as `it`
-  (`examine zipper`, then `extinguish it`), and `extinguish` followed by `zipper` in answer
-  to "What do you want to extinguish?". Each form was given to the interpreter from inside
-  the zipper, in a child process with a timeout.
+  with "Impossible.". From inside the zipper, a command that makes the parser take the
+  zipper first moves it into the player's inventory while the player is still in it, and
+  the game's `META-LOC` routine then follows the two objects' parents round a loop that does
+  not end. That stops the whole eval, because the games run as threads of one process. The
+  fault is in Infocom's game: the original release 87 hangs in the same loop. Refused, in
+  any command of an action and under each of the zipper's names (`zipper`, `pocket`,
+  `pouch`, `hole`): `extinguish <zipper>`, `fill <zipper>`, `turn`, `flip` or `set` with
+  `off` and the zipper, `break`, `crack`, `destroy`, `smash`, `wreck` or
+  `scratch <thing> with <zipper>` (or `using`), `look at <zipper> through <thing>`, and an
+  `oops` that puts the zipper into the command before it. A word is matched as the game's
+  dictionary reads it, by its first six letters, so `zippers` is the zipper. Upstream's blacklist refuses two spellings,
+  an action that starts `turn off zipper` or `break … with zipper`, and passes the others
+  to the game ([report 10](../../upstream_reports/10-spellbreaker-zipper-hang.md)). The
+  environment does not check whether the player is in the zipper, so the commands are
+  refused outside it too, where the game would answer "How do you do that with a zipper?"
+  or "Huh?", and they are refused when `pocket` or `hole` means something else. Three routes
+  remain, because the command that takes the zipper does not have one of its names in it:
+  the zipper referred to as `it` (`examine zipper`, then `extinguish it`), `extinguish`
+  followed by `zipper` in answer to "What do you want to extinguish?", and
+  `enter zipper. turn off it` in one line from outside the zipper. Refusing the first two
+  would need the player's parent read from the interpreter's object table before each step.
+  Each form was given to the interpreter in a child process with a timeout.
 - **A game is abandoned with an error if the interpreter opens a file all the same.** After
   every call to the interpreter the environment checks that it does not have a transcript,
   input recording or playback open and that `<game>.qzl` is not in the working directory,

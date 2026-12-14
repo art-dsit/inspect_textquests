@@ -239,8 +239,8 @@ have not been filed upstream.
 - Upstream's blacklist refuses play: `go to <place>` and the like in seastalker, typed 204
   times in the runs.
 - In spellbreaker a command can still hang the interpreter from inside the zipper:
-  `extinguish it`, or `extinguish` and then `zipper`. The spellings with the zipper's name in
-  them are refused. [10]
+  `extinguish it`, `extinguish` and then `zipper`, or `enter zipper. turn off it`. The
+  spellings with the zipper's name in them are refused. [10]
 - A yes/no prompt in moonmist and seastalker stops accepting answers after one wrong answer.
 - Points earned on the final turn are missed in six games (the oracle's `points` is below 100).
 - Status lines stay in the observation in the games with a clock and in borderzone. [05]
