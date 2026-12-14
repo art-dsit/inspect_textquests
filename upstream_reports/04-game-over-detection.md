@@ -10,11 +10,11 @@
 
 ## What happens
 
-The environment has two game-over signals that disagree. The harness uses `done`, the text match. The environment's own flag comes from the `[EVENT: GAME OVER]` marker that the Jiminy Cricket recompilation prints at most endings. As a result:
+The environment has two game-over signals that disagree. The harness uses `done`, the text match; the environment's own flag comes from the `[EVENT: GAME OVER]` marker that the Jiminy Cricket recompilation prints at most endings. As a result:
 
 - **A death the game recovers from is reported as game over.** zork1–3, enchanter, spellbreaker and starcross print `****  You have died  ****` and revive the player. `done` is true, the harness tells the model to restore or restart, and the game is still playable.
 - **Endings without the banner are reported one turn late.** At an ending that prints the marker but not the death or win banner (the win in zork1, and the endings counted under "Endings with the marker" in the table below), `done` is false on that turn and the harness does not add the prompt. The next action gets `Impossible.` and `done` true.
-- **Some endings are not detected at all.** Endings that call `QUIT` without the marker leave both signals false and the game running: deadline's deaths and its 8 pm time limit print their text and play continues; borderzone's failed chapters print the game's restart prompt again on every turn.
+- **Some endings are not detected.** Endings that call `QUIT` without the marker leave both signals false and the game running: deadline's deaths and its 8 pm time limit print their text and play continues; borderzone's failed chapters print the game's restart prompt again on every turn.
 - **An interpreter halt is not an ending to the environment.** Where a game ends with `QUIT` as the last instruction of a routine (hitchhiker's time-travel paradox in the pub, `I-UNEASY` in `earth.zil`; witness's 8:00 a.m. time limit, `TIMES-UP` in `events.zil`), the interpreter halts with a runtime error; in hitchhiker the ending text does not reach the observation. Every later action returns `Emulator halted due to runtime error.` with `done` true while `state['game_over']` stays false, and `restore N` returns the checkpoint's observation but does not restart the interpreter.
 
 ## Reproduce
@@ -89,7 +89,7 @@ Replaying the logged actions of two 500-step runs with the tag format through up
 | GPT-4.1 | 11,314 | 18 (spellbreaker 9, starcross 4, enchanter 2, zork1, zork2, zork3)   | 20 (trinity 5, suspect 4, witness 3, deadline, plunderedhearts and wishbringer 2 each, ballyhoo, hitchhiker)  | moonmist, from action 50: every later action returns `Emulator halted`, including the first action after each of the model's three `restore N` |
 | GPT-5   | 10,356 | 17 (zork2 8, enchanter 3, spellbreaker 3, starcross 2, hitchhiker 1) | 24 (wishbringer 7, plunderedhearts 6, seastalker 4, sherlock and suspect 2 each, ballyhoo, sorcerer, trinity) | 0                                                                                                                                              |
 
-Each of the first kind sends the model a restore-or-restart prompt while the environment still accepts actions; in zork1–3, enchanter, spellbreaker and starcross these are deaths the game recovers from. Each of the second costs the model a turn on `Impossible.` before the prompt arrives.
+Each of the first kind sends the model a restore-or-restart prompt while the environment still accepts actions; in zork1–3, enchanter, spellbreaker and starcross these are deaths the game recovers from, and the one in hitchhiker is a death that ends the game, where `****  You have died  ****` is printed a turn before the marker because the game waits for RETURN in between. Each of the second costs the model a turn on `Impossible.` before the prompt arrives.
 
 ## Suggested fix
 

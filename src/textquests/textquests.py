@@ -62,12 +62,13 @@ def textquests(
     """TextQuests benchmark.
 
     Args:
-        games: Game name or list of game names to run; all 25 by default.
+        games: Game name or list of game names to run. None runs all 25.
         max_steps: Maximum number of actions per game (upstream default 500).
         with_clues: Include the official InvisiClues hint booklet in the system prompt
-            (the "with clues" leaderboard setting). Off by default.
-        max_retries: Attempts to get a parseable reply before abandoning the game. By
-            default the upstream harness's for the output format: 3 for "xml", 10 for "json".
+            (the "with clues" leaderboard setting).
+        max_retries: Attempts to get a parseable reply before abandoning the game. None
+            uses the upstream harness's value for the output format: 3 for "xml", 10 for
+            "json".
         seed: Z-machine random seed (upstream uses 1). 0 seeds from the clock.
         canonicalize_history: Rewrite assistant turns to bare <reasoning>/<action> text in the
             history, as upstream does. Set False to keep the raw model output.
@@ -103,7 +104,7 @@ def textquests_walkthrough(
     """Oracle task: replays each game's bundled walkthrough without a model.
 
     Args:
-        games: Game name or list of game names to run; all 25 by default.
+        games: Game name or list of game names to run. None runs all 25.
         seed: Z-machine random seed (upstream uses 1). 0 seeds from the clock.
     """
     return Task(

@@ -75,7 +75,7 @@ The second `run("zork1", ...)` is a new environment: its `restore` loads the lea
 
 ## Effect on results
 
-- Models type these commands. In a run of GPT-4.1 with the tag format (25 games, 500 steps, through an environment that matches upstream's turn for turn), the model typed `save` in zork3 (action 429) and seastalker (action 82), and a bare `restore` in plunderedhearts (action 288) and borderzone (action 278). Under upstream's environment the two restores fail (`Failed.`), as those games had not been saved; a later run of zork3 or seastalker from the same directory would find the saved file.
+- Models type these commands: in a run of GPT-4.1 with the tag format (25 games, 500 steps, through an environment that matches upstream's turn for turn), the model typed `save` in zork3 (action 429) and seastalker (action 82), and a bare `restore` in plunderedhearts (action 288) and borderzone (action 278). Under upstream's environment the two restores fail (`Failed.`), as those games had not been saved; a later run of zork3 or seastalker from the same directory would find the saved file.
 - `zork1.qzl` and `seastalker.qzl` were committed to the root of centerforaisafety/textquests in `32bf9e3` ("Example to GPT-5-mini", 2025-08-13) and deleted on 2025-09-02 (`dd4db30`, `9a749ba`).
 - A saved game left in the working directory makes runs depend on what ran before them in that directory, and a bare `restore` within a run is a rewind that the reported `total_restore` does not include.
 

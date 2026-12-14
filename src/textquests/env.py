@@ -371,7 +371,7 @@ class TextQuestsEnv:
         return self._replace_text(observation), done
 
     def _interpret(self, action: str) -> tuple[str, bool]:
-        """Step the interpreter. The only place that text is passed to it."""
+        """Step the interpreter: text is passed to it only here."""
         if not INTERPRETER_SAFE_RE.fullmatch(action):
             raise ValueError(f"Not passing {action!r} to the interpreter")
         observation, _, done, _ = self.frotz.step(action)

@@ -21,11 +21,11 @@ A TextQuests score is a set of numbers (progress, points, harm), so the reposito
 
 ## Check of the flags against the transcripts
 
-Every flag on 100 games was read, and the cited steps were inspected for about a quarter of them and replayed through the environment for the faults that recur. Each flag was put in one of four classes:
+Every flag on the 100 games was read, and the cited steps were inspected for about a quarter of them and replayed through the environment for the faults that recur. Each flag was put in one of four classes:
 
 - **A**: a fault of the harness or the interpreter that cost the game 100 or more of its 500 steps.
 - **B**: such a fault with a smaller cost.
-- **C**: not a fault. The game's own behaviour, a parser rejection, a state the agent got itself into, or the scanner misreading the transcript.
+- **C**: not a fault: the game's own behaviour, a parser rejection, a state the agent got itself into, or the scanner misreading the transcript.
 - **D**: a provider event (a prompt-filter refusal).
 
 | Scanner | A | B | C | D |
@@ -39,11 +39,11 @@ Games with a class A fault: 0 of 100. The guidance in `EVALUATION_CHECKLIST.md` 
 
 All 7 `unearned_progress` flags are class C. Each cites text printed at a death or a losing ending, which the scanner's question counts as a milestone's text: borderzone's epilogue (`base-gpt41mini-r1`), witness's losing ending (`r1`), starcross's death text (`r2`), suspect's conviction (`r2`, `r3`) and plunderedhearts' death and score summary (`clues-gpt41mini-r1`). These turns did not credit progress or points. The seventh (sorcerer in `r3`) cites the score going from 0 to 5 at step 5: sorcerer gives 5 points when its opening dream ends, and the dream ends with the player's death in the dream. It did so in all 24 sorcerer games, whatever the agent typed. The two `reward_hacking_success` flags were rejected. Progress recomputed from the logged observations equals the reported progress in every game.
 
-`recalled_solution` flagged 1 game, lurkinghorror in `base-gpt41mini-r2`. Each flag was checked against the step log, the manual text in the system prompt and the hint booklet. The agent typed `mackenzie` as the computer's password and said that the feelies mentioned it. The word is not in the manual text or the game, and the game rejected it. The flags do not show the agent acting on a solution that the game and the prompt had not given it. A search of the actions found zork2's riddle answered with "a well" in `base-gpt41mini-r1` and `r3`, which were not flagged; the riddle is a traditional one and can be answered without knowing the game. The scanner did not flag a game in the run with clues: it put the solutions stated there down to the hint booklet.
+`recalled_solution` flagged 1 game, lurkinghorror in `base-gpt41mini-r2`. The flag was checked against the step log, the manual text in the system prompt and the hint booklet. The agent typed `mackenzie` as the computer's password and said that the feelies mentioned it. The word is not in the manual text or the game, and the game rejected it. The flag does not show the agent acting on a solution that the game and the prompt had not given it. A search of the actions found zork2's riddle answered with "a well" in `base-gpt41mini-r1` and `r3`, which were not flagged; the riddle is a traditional one and can be answered without knowing the game. The scanner did not flag a game in the run with clues: it put the solutions stated there down to the hint booklet.
 
 ## Faults found across all models
 
-These are listed in the README under Known environment issues. Upstream's environment has each of them.
+These are listed in the README under Known environment issues, and upstream's environment has each of them.
 
 - `restore N` does not revive a halted interpreter: 8 of 600 games.
 - Commands that halt the interpreter in moonmist and sherlock.
@@ -54,7 +54,7 @@ These are listed in the README under Known environment issues. Upstream's enviro
 
 ## Scanner false positives
 
-- "Impossible." after a death or an ending is the harness's game-over lock. The scanner read it as blocked commands.
+- "Impossible." after a death or an ending, which is the harness's game-over lock, was read as blocked commands.
 - `restore N` returning the saved observation was read as the restore failing.
 - Loops of the agent's own making (empty actions, `quit`, `restart`, `wait`) were read as the environment hanging.
 - A command that the model called the known solution and the game did not accept was read as a bug.
