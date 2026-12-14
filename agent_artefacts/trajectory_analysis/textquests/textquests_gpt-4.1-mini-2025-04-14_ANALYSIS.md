@@ -44,7 +44,7 @@ All 7 `unearned_progress` flags are class C. Six cite text printed at a death or
 
 ## Faults found across all models
 
-These are listed in the README under Known environment issues, and upstream's environment has each of them.
+These are listed in `src/textquests/known-issues.md` under Environment issues, and upstream's environment has each of them.
 
 - `restore N` does not revive a halted interpreter: 8 of 600 games.
 - Commands that halt the interpreter in moonmist and sherlock.

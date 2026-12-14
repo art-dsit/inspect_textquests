@@ -3,7 +3,9 @@
 Long Phan, Mantas Mazeika, Andy Zou, Dan Hendrycks. https://arxiv.org/abs/2507.23701
 
 Follows the maintained upstream harness at
-https://github.com/centerforaisafety/simple-evals/tree/8e53435/textquests.
+https://github.com/centerforaisafety/simple-evals/tree/8e53435/textquests. The reply format
+defaults to that of the original harness, which produced the paper's results:
+https://github.com/centerforaisafety/textquests/tree/18dc472.
 """
 
 from inspect_ai import Task, task
@@ -67,14 +69,18 @@ def textquests(
         with_clues: Include the official InvisiClues hint booklet in the system prompt
             (the "with clues" leaderboard setting).
         max_retries: Attempts to get a parseable reply before abandoning the game. None
-            uses the upstream harness's value for the output format: 3 for "xml", 10 for
-            "json".
+            uses the upstream harness's value for the output format: 10 for "json", 3 for
+            "xml".
         seed: Z-machine random seed (upstream uses 1). 0 seeds from the clock.
-        canonicalize_history: Rewrite assistant turns to bare <reasoning>/<action> text in the
-            history, as upstream does. Set False to keep the raw model output.
-        output_format: Reply format the prompts ask for. "xml" is the maintained upstream
-            harness (<reasoning>/<action> tags); "json" is the original harness that produced
-            the paper's results (a {"reasoning", "action"} block).
+        canonicalize_history: Rewrite assistant turns in the history to the bare reply in
+            the output format (the JSON block, or <reasoning>/<action> tags), as upstream
+            does. Set False to keep the raw model output.
+        output_format: Reply format the prompts ask for. "json" is the original harness that
+            produced the paper's results (a {"reasoning", "action"} block); "xml" is the
+            maintained upstream harness (<reasoning>/<action> tags). With "xml", run OpenAI
+            reasoning models with -M responses_api=false: through the Responses API GPT-5
+            sometimes replies with the bare word "analysis" and the game ends as
+            parse_failure.
     """
     return Task(
         dataset=games_dataset(games),

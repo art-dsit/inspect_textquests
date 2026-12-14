@@ -1,0 +1,22 @@
+headline_metric: progress
+
+reference_results:
+  openai/gpt-5-2025-08-07: 37.8
+  openai/o3-2025-04-16: 30.9
+  openai/gpt-4.1-2025-04-14: 22.8
+  openai/gpt-5-mini-2025-08-07: 15.9
+  openai/gpt-4.1-mini-2025-04-14: 10.6
+  openrouter/meta-llama/llama-4-scout: 4.8
+reference_source: "TextQuests paper, arXiv:2507.23701v3, Table 4 (Progress, without clues)"
+
+notes: |
+  Results for the `textquests` task without clues: 25 games, up to 500 steps,
+  `output_format=json` (the format of the harness that produced the paper's results).
+  GPT-5, GPT-5 mini and o3 ran at `--reasoning-effort high`, and Llama 4 Scout with
+  `--max-tokens 4096`.
+
+  progress is the mean over the 25 games of the highest checkpoint percentage reached
+  (0-100). The README reports the mean over 3 runs per model (10 for GPT-4.1 and
+  GPT-4.1 mini), with the lowest and highest run.
+
+  The deviations from upstream are listed in the README and described in deviations.md.

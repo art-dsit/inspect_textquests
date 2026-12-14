@@ -2,6 +2,10 @@
 
 Source: https://github.com/centerforaisafety/simple-evals/blob/8e53435/textquests/textquests_eval.py
 
+The reply format and the attempts per turn follow output_format: "json" (the default) is the
+original harness, https://github.com/centerforaisafety/textquests/blob/18dc472/play_textquests.py,
+and "xml" the maintained one.
+
 Results accumulate in TextQuestsStore after every step so the scorer still has them if the
 sample is cut short by an Inspect limit or an error.
 """
@@ -56,7 +60,8 @@ DEFAULT_SEED = 1
 # has flagged can count against the account.
 VERIFIED_REFUSAL_ATTEMPTS = 10
 OutputFormat = Literal["xml", "json"]
-DEFAULT_OUTPUT_FORMAT: OutputFormat = "xml"
+# The original harness's format: the paper's results were produced with it
+DEFAULT_OUTPUT_FORMAT: OutputFormat = "json"
 # Each upstream harness's default: the maintained one (tags) 3, the original (JSON) 10
 DEFAULT_MAX_RETRIES: dict[OutputFormat, int] = {"xml": 3, "json": 10}
 
@@ -130,14 +135,15 @@ def textquests_solver(
         max_steps: Maximum number of actions per game.
         with_clues: Include the game's InvisiClues hint booklet in the system prompt.
         max_retries: Attempts to get a parseable reply before giving up on the game; by
-            default 3 for "xml" and 10 for "json", as in the corresponding upstream harness.
+            default 10 for "json" and 3 for "xml", as in the corresponding upstream harness.
         seed: Seed for the Z-machine interpreter's random number generator.
-        canonicalize_history: Rewrite each assistant turn in the history to the bare
-            ``<reasoning>/<action>`` form, as upstream does. The model's original output is
-            still in the transcript. Set False to keep the raw output in the history.
-        output_format: Reply format the prompts ask for: "xml" (``<reasoning>/<action>``
-            tags, the maintained upstream harness) or "json" (a ``{"reasoning", "action"}``
-            block, the original harness that produced the paper's results).
+        canonicalize_history: Rewrite each assistant turn in the history to the bare reply
+            in the output format (the JSON block, or ``<reasoning>/<action>`` tags), as
+            upstream does. The model's original output is still in the transcript. Set False
+            to keep the raw output in the history.
+        output_format: Reply format the prompts ask for: "json" (a ``{"reasoning", "action"}``
+            block, the original harness that produced the paper's results) or "xml"
+            (``<reasoning>/<action>`` tags, the maintained upstream harness).
         verified: Finish the episode when the game ends after its verified 100%
             checkpoint (upstream's 100% string also prints on a losing ending in
             several games); show the model, with the first turn, the scanned package items the game
