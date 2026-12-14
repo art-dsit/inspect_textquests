@@ -35,6 +35,7 @@ agent_artefacts/*
 !agent_artefacts/trajectory_analysis/
 agent_artefacts/trajectory_analysis/*
 !agent_artefacts/trajectory_analysis/inspect_scout/
+!agent_artefacts/trajectory_analysis/textquests/
 agent_artefacts/trajectory_analysis/inspect_scout/scout_results/
 agent_artefacts/trajectory_analysis/inspect_scout/logs/
 agent_artefacts/trajectory_analysis/inspect_scout/__pycache__/
