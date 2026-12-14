@@ -8,10 +8,10 @@ prints something else (false negative). Epoch AI's review of the benchmark
 (https://epoch.ai/benchmarks/textquests/review) found many of these first.
 
 REPLACEMENTS gives, per game and checkpoint percentage, the strings that replace the
-original: any one of them is enough. DROPPED lists checkpoints for which the game does not have text that
-separates reaching the milestone from not reaching it. The 0% "game has started" checkpoints
-are left out as well. Every replacement is covered by replay cases in
-tests/textquests/verified_cases.json.
+original: any one of them is enough. DROPPED lists checkpoints for which the game does not
+have text that separates reaching the milestone from not reaching it. The 0% "game has
+started" checkpoints are left out as well. Every replacement is covered by replay cases in
+the repository's tests/textquests/verified_cases.json.
 """
 
 DROPPED: dict[str, frozenset[int]] = {

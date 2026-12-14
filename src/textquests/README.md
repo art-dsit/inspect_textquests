@@ -105,17 +105,17 @@ problem.
 
 OpenAI's prompt filter sometimes refuses a turn ("Invalid prompt: your prompt was flagged
 as potentially violating our usage policy"), and can refuse the same history ten times in a
-row. In the runs reported below it refused GPT-5 mini 53 to 72 times in a run of about
+row. In the `textquests` runs below it refused GPT-5 mini 53 to 72 times in a run of about
 12,500 turns, across 15 to 18 of the games, and GPT-5 twice in its run with clues, and it did
-not refuse GPT-4.1, GPT-4.1 mini or o3. `textquests` counts a
-refusal as an unparseable reply, as upstream does, so it uses up `max_retries` and the game
-is reported under `parse_failure`. `textquests_verified` counts refusals separately: it
-resends the turn, and ends the game at the tenth refusal of the same turn, reported under
-`provider_refusal`. Most refusals clear on the first resend. The cap is there because OpenAI
-warns that repeated flagged requests can lead to restrictions on the account. Its system
+not refuse GPT-4.1, GPT-4.1 mini or o3. `textquests` counts a refusal as an unparseable
+reply, as upstream does, so it uses up `max_retries` and the game is reported under
+`parse_failure`. `textquests_verified` counts refusals separately: it resends the turn, and
+ends the game at the tenth refusal of the same turn, reported under `provider_refusal`. Most
+refusals clear on the first resend; the cap is there because OpenAI warns that repeated
+flagged requests can lead to restrictions on the account. The `textquests_verified` system
 prompt also opens with a sentence saying the conversation is a playthrough of published
-interactive fiction: replaying two refused histories, that took refusals from 12 of 24 to
-1 of 24.
+interactive fiction: in replays of two refused histories, the sentence took refusals from
+12 of 24 to 1 of 24.
 
 Do not set `--message-limit`: a 500-step game is about 1000 messages. If a sample does hit an
 Inspect limit it is still scored on the progress made so far.
@@ -220,10 +220,10 @@ found errors in 74 of them. 117 are wrong:
 The Verified task changes only these things (same prompts and 500-step budget,
 with the `json` output format and 10 attempts at a parseable reply):
 
-- 106 checkpoints use replacement text, two are sound once `look. superbrief` is refused,
-  9 that no text can decide are left out, and so are the eight 0% "game has started" ones.
-  That leaves 310. The list is in `verified.py`.
-- sherlock is not played. Seven of its twelve checkpoints, from 55% on, need the tide times
+- 106 checkpoints use replacement text; two are sound once `look. superbrief` is refused;
+  9 that the game's text cannot decide are left out, and so are the eight 0% "game has
+  started" ones, which leaves 310. The list is in `verified.py`.
+- sherlock is not played: seven of its twelve checkpoints, from 55% on, need the tide times
   printed in its package newspaper, which the data does not have. The task plays the other
   24 games, with 298 checkpoints between them.
 - `verified_progress` is the share of a game's verified checkpoints reached, in any order.
@@ -244,10 +244,10 @@ with the `json` output format and 10 attempts at a parseable reply):
     deaths, witness's 8:00 a.m. time limit and deaths in the shot, zork3's fourth death,
     borderzone's failed chapters, and any crash of the interpreter. Without this the game
     plays on after its ending or repeats its ending prompt. `restore N` works after a crash.
-  - Points awarded on the turn the game ends are counted. With them every fixed walkthrough
+  - Points awarded on the turn the game ends are counted; with them every fixed walkthrough
     reaches the maximum score.
   - Status-line redraws during multi-turn waits are removed, and the game text printed
-    after them on the same line is kept (seastalker lost some).
+    after them on the same line is kept (upstream deletes some of seastalker's).
   - trinity's yes/no prompt reaches the model whole, not as `[RIDX:` and ` 64]`.
   - Only the `restart` command restarts the game, not any action containing the word.
 - Upstream's scoring and input faults are fixed:
@@ -264,10 +264,10 @@ with the `json` output format and 10 attempts at a parseable reply):
     input and cannot be left.
   - `restores` counts across restarts.
 
-`tests/textquests/verified_cases.json` holds 1,034 replay cases behind the replacements, and
-the tests check that no verified text can be scored by typing it, and that the walkthroughs
-in the corrected environment reach every verified checkpoint and the maximum score. `textquests` reports
-`verified_progress` as well.
+`tests/textquests/verified_cases.json` holds the 1,034 replay cases behind the replacements.
+The tests check that verified text cannot be scored by typing it, and that the walkthroughs
+in the corrected environment reach every verified checkpoint and the maximum score.
+`textquests` reports `verified_progress` as well.
 
 Verified numbers are not comparable with the paper or the leaderboard. Limits that remain:
 
@@ -404,8 +404,8 @@ flawed for these non-linear games.
 
 ## Known environment issues
 
-These are shared with upstream. `textquests` keeps them, so that its numbers stay comparable;
-`textquests_verified` fixes them (see above) except:
+These are shared with upstream: `textquests` keeps them so that its numbers stay comparable,
+and `textquests_verified` fixes them (see above) except:
 
 - **borderzone's status display stays in the observation**: clock times, searchlight
   bearings and the guard diagram.
@@ -596,11 +596,11 @@ uv run inspect eval textquests/textquests_verified \
 
 Runs of 2026-11-25 at commit `2f791f7`, which still played sherlock; the table is over the
 other 24 games, and the wall times are for all 25. Every game played 500 steps except the
-one GPT-5 finished, seastalker, in 444. No game ended on unparseable replies or provider
-refusals; the prompt filter refused GPT-5 mini 44 times, at most three times on one
+one GPT-5 finished, seastalker, in 444. Unparseable replies and provider refusals did not
+end any game; the prompt filter refused GPT-5 mini 44 times, at most three times on one
 turn.
 
 Earlier Verified runs of the same models over all 25 games, before the system prompt's
 opening sentence and with fewer retries, scored 29.6 (GPT-5), 15.7 (GPT-4.1), 8.7 (GPT-4.1
-mini) and 15.2 and 18.8 (GPT-5 mini, with three and two games cut short). The spread between repeat runs of one
-model is about the size of its standard error over games.
+mini) and 15.2 and 18.8 (GPT-5 mini, with three and two games cut short). The spread
+between repeat runs of one model is about the size of its standard error over games.

@@ -114,8 +114,8 @@ BAD_ACTIONS = {
     for game in GAMES
 }
 
-# Endings that print no [EVENT: GAME OVER] marker, by the end of the text the game prints
-# only there. Except in borderzone, whose FINISH waits for a CONTINUE that a failed chapter
+# Endings that do not print an [EVENT: GAME OVER] marker, each listed by the last words of
+# the text the game prints only there. Except in borderzone, whose FINISH waits for a CONTINUE that a failed chapter
 # cannot take, each is followed by the Z-machine's QUIT, which this interpreter does not stop
 # at: the game carries on as if the ending had not happened. Used by the verified environment.
 UNMARKED_ENDINGS: dict[str, tuple[str, ...]] = {

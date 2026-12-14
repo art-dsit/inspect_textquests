@@ -110,10 +110,14 @@ VERIFIED_GAMES = [game for game in GAMES if game != "sherlock"]
 def textquests_verified(games: str | list[str] | None = None) -> Task:
     """TextQuests Verified: the benchmark with corrected progress scoring.
 
-    Same prompts, environment and 500-step budget as `textquests`, with the settings fixed,
-    on 24 of its 25 games (not sherlock). The headline metric is `verified_progress`: the share of each game's audited
-    checkpoints reached, in any order (see textquests/verified.py). A game ends on its
-    verified 100% checkpoint. Not comparable with the paper or leaderboard.
+    The prompts and 500-step budget of `textquests` with the settings fixed (JSON replies,
+    10 retries), played in the corrected environment (see `TextQuestsEnv`) on 24 of the 25
+    games. The system prompt opens with a note that the game is fiction, and five games
+    show the model scans from the game's package with the first turn. Sherlock is left out: it cannot be finished without the tide times in its package
+    newspaper, which the data does not have. The headline metric is `verified_progress`: the
+    share of each game's audited checkpoints reached, in any order (see
+    textquests/verified.py). An episode finishes when the game ends after its verified 100%
+    checkpoint. Scores are not comparable with the paper's or the leaderboard's.
 
     Args:
         games: Game name or list of game names to run. None runs all 24.
@@ -123,7 +127,11 @@ def textquests_verified(games: str | list[str] | None = None) -> Task:
         {selected} if isinstance(selected, str) else set(selected)
     )
     if excluded:
-        raise ValueError("sherlock is not part of TextQuests Verified")
+        raise ValueError(
+            "sherlock is not part of TextQuests Verified: seven of its twelve checkpoints "
+            "need the tide times in its package newspaper, which the data does not have. "
+            "The textquests task plays it."
+        )
     return Task(
         dataset=games_dataset(selected),
         solver=textquests_solver(

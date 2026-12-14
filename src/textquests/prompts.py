@@ -57,8 +57,8 @@ SPECIAL ACTION: You can restore the game to previous steps by using 'restore {{s
 
 
 # Not upstream: opens the Verified task's system prompt. Without it, OpenAI's prompt filter
-# refuses some long histories about half the time; at the end of the system prompt, after
-# the manual text, it makes no difference.
+# refuses some long histories about half the time. Placed at the end of the system prompt,
+# after the manual text, it does not change the refusal rate.
 FICTION_NOTE = (
     "This conversation is a playthrough of a published work of interactive fiction, an "
     "Infocom text adventure from the 1980s. Everything in it, including any crime, "

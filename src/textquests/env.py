@@ -516,7 +516,7 @@ class TextQuestsEnv:
         )
 
     def _unmarked_ending(self, observation: str) -> tuple[str, bool]:
-        """Detect an ending that prints no [EVENT: GAME OVER] marker, or a halted interpreter.
+        """Detect a halted interpreter, or an ending without an [EVENT: GAME OVER] marker.
 
         Returns the observation cut after the ending's text, and whether the game has ended.
         The interpreter does not stop at the Z-machine's QUIT: what it prints after the

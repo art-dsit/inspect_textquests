@@ -313,7 +313,7 @@ ENDINGS = [
     ),
     ("wishbringer", None, [], "101 points out of 101"),
     ("zork1", None, [], "Inside the Barrow"),
-    # No [EVENT: GAME OVER] marker
+    # The rest do not print an [EVENT: GAME OVER] marker
     ("deadline", 79, ["jump"], "It is your last thought."),
     ("deadline", 2, ["wait until 7:58"] + ["y"] * 71, "you go off into the sunset."),
     (

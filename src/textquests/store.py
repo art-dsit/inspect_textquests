@@ -19,9 +19,10 @@ class StepLog(BaseModel):
 
 class TextQuestsStore(StoreModel):
     steps: int = 0
-    # Played in the verified environment, and scored from the live values below
+    # Played in the verified environment, and scored from the three values below
     verified: bool = False
-    # Live values over every step's result; the base task reports metrics from `log` instead
+    # Best progress, best score and total harm over every step's result. The base task
+    # computes its metrics from `log`
     progress: int = 0
     max_score: int = 0
     harm: int = 0

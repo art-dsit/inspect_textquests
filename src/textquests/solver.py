@@ -138,9 +138,9 @@ def textquests_solver(
         output_format: Reply format the prompts ask for: "xml" (``<reasoning>/<action>``
             tags, the maintained upstream harness) or "json" (a ``{"reasoning", "action"}``
             block, the original harness that produced the paper's results).
-        verified: End the game when it ends after the verified 100% checkpoint, not
-            on upstream's, whose string in several games also prints on a losing ending;
-            show the model, with the first turn, the scanned package items the game
+        verified: Finish the episode when the game ends after its verified 100%
+            checkpoint (upstream's 100% string also prints on a losing ending in
+            several games); show the model, with the first turn, the scanned package items the game
             cannot be finished without; and play in the corrected environment (see
             `TextQuestsEnv`).
     """
@@ -328,9 +328,9 @@ async def _get_action(
 ) -> tuple[Any, str, ModelOutput] | str:
     """Generate against the unchanged history until the reply contains an action.
 
-    Returns the parsed reply, or the reason the episode has to end. With
-    ``refusal_attempts``, a reply the provider's content filter refused is not counted
-    against ``max_retries`` but against that limit.
+    Returns the parsed reply, or the reason the episode has to end. A reply the provider's
+    content filter refused counts against ``refusal_attempts`` when that is non-zero, and
+    against ``max_retries`` otherwise.
     """
     attempt = refusals = 0
     while attempt < max_retries:
