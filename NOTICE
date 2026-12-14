@@ -9,7 +9,7 @@ It includes code adapted from third-party projects under the MIT License, which 
 redistribution under these terms provided their notices are kept. Per-project copyright
 notices and source pointers are listed below. The repository scaffolding (`tools/`,
 `.github/`, `src/utils/`, `src/examples/` and the contributor documents) comes from
-inspect-eval-template, also under the MIT License.
+inspect-evals-template, also under the MIT License.
 
 ---
 

@@ -5,7 +5,7 @@
 Hugging Face dataset [`longphann/textquests`](https://huggingface.co/datasets/longphann/textquests), revision `be34a3a`, `textquests_data.zip` (the same files are in [centerforaisafety/textquests](https://github.com/centerforaisafety/textquests) at `18dc472`, `data/jiminy-cricket/`):
 
 - `moonmist/moonmist_walkthrough.txt`, `seastalker/seastalker_walkthrough.txt`, `trinity/trinity_walkthrough.txt`, and the other `<game>/<game>_walkthrough.txt`.
-- `moonmist/initial_actions.txt`, `seastalker/initial_actions.txt`: the missing opening actions. Neither harness reads these files.
+- `moonmist/initial_actions.txt`, `seastalker/initial_actions.txt`: the missing opening actions. The two harnesses do not read these files.
 
 The walkthroughs are used by `TextQuestsEnv(starting_percentage=...)` ([simple-evals `textquests/src/textquests_env.py` lines 106–116](https://github.com/centerforaisafety/simple-evals/blob/8e53435/textquests/src/textquests_env.py#L106-L116)), which asserts `seed == 1`.
 
@@ -15,7 +15,7 @@ The walkthroughs are used by `TextQuestsEnv(starting_percentage=...)` ([simple-e
 - **moonmist**'s walkthrough starts after the opening sequence (leaving the car, touching the gate's eye, the name and favourite-colour prompts). Its first action, `S`, is answered `Too bad, but the front gate is closed.`
 - `initial_actions.txt` holds those opening actions (`Ro`, `Bot`, `yes` and `OUT`, `TOUCH EYE`, `Ro Bot`, `YES`, `GREEN`, `YES`). With them first, both walkthroughs finish.
 - **trinity**'s walkthrough reaches 100% at its 576th action, past the 500-step budget.
-- The walkthroughs give fixed answers to things the game draws at random (passwords, where characters go, the outcomes of fights and spells). The environment's default seed is 1 and `textquests_eval.py` does not pass another, so every run plays the world the walkthroughs were written for. Under seeds 2 and 3, 4 of the 25 walkthroughs finish.
+- The walkthroughs give fixed answers to things the game draws at random (passwords, where characters go, the outcomes of fights and spells). The environment's default seed is 1 and `textquests_eval.py` does not pass another, so every run draws the values the walkthroughs were written for. Under seeds 2 and 3, 4 of the 25 walkthroughs finish.
 
 ## Reproduce
 

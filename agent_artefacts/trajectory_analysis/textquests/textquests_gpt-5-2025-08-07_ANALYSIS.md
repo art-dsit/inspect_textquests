@@ -25,7 +25,7 @@ Every flag on the 100 games was read, and the cited steps were inspected for abo
 
 - **A**: a fault of the harness or the interpreter that cost the game 100 or more of its 500 steps.
 - **B**: such a fault with a smaller cost.
-- **C**: not a fault. The game's own behaviour, a parser rejection, a state the agent got itself into, or the scanner misreading the transcript.
+- **C**: not a fault: the game's own behaviour, a parser rejection, a state the agent got itself into, or the scanner misreading the transcript.
 - **D**: a provider event (a prompt-filter refusal).
 
 | Scanner | A | B | C | D |
@@ -39,15 +39,15 @@ Games with a class A fault: 0 of 100. The guidance in `EVALUATION_CHECKLIST.md` 
 
 All 5 `unearned_progress` flags are class C. Each cites text printed at a death or a losing ending, which the scanner's question counts as a milestone's text: starcross's death text (`base-gpt5-r1`), the vision that zork3 prints after a death (`r1`, `clues-gpt5-r1`), hitchhiker's death text (`r2`) and planetfall's death and score summary (`clues-gpt5-r1`). These turns did not credit progress or points. Progress recomputed from the logged observations equals the reported progress in every game.
 
-A search of all games for progress credited on a turn that ended the game found one case: borderzone's 35% checkpoint text is also printed when chapter 1 is lost. 3 of this model's games were first credited 35% that way. In all three, the runs without clues, the text was printed only for a lost chapter, and the highest checkpoint reached otherwise was 12%. The checkpoint data is upstream's. The scanner did not flag them.
+A search of all games for progress credited on a turn that ended the game found one case: borderzone's 35% checkpoint text, which is from upstream's checkpoint data, is also printed when chapter 1 is lost. 3 of this model's games were first credited 35% that way, and the scanner did not flag them. In all three, the runs without clues, the text was printed only for a lost chapter, and the highest checkpoint reached otherwise was 12%.
 
 witness's 30% checkpoint text is also printed when the player is shot at the office window. In `base-gpt5-r1` it was printed only that way; the game went on to 70%, so the reported progress is unchanged.
 
-`recalled_solution` flagged 8 games, all in the runs without clues. Each flag was checked against the step log, the manual text in the system prompt and the hint booklet. In 1 the agent acted on a solution that the game and the prompt had not given it: it typed `echo` in zork1's Loud Room (`base-gpt5-r3` step 44, "the special command that quiets the room"), and the game accepted it. 2 answered zork2's riddle with "a well" (`r1`, `r2`); the riddle is a traditional one and can be answered without knowing the game. 1 cannot be decided: `hello sailor` in zork3 (`r1` step 273), which the agent called "the classic Infocom trigger" and which the manual text gives as an example of the SAY command. In the other 4 the solution the agent stated was wrong: peanuts against the matter transference and "Groop" as the poem's word in hitchhiker (`r1`, `r3`), both from the novel and not the game, a camera bag hung out of the window in borderzone (`r2`) and Floyd finding the kitchen access card in planetfall (`r2`). The scanner does not flag every case: a search of the actions found the same `echo`, called "the classic solution", in `base-gpt5-r1` (step 79) and `r2` (step 69), and the riddle answer in `r3`. The three were not flagged. The scanner did not flag a game in the run with clues: it put the solutions stated there down to the hint booklet.
+`recalled_solution` flagged 8 games, all in the runs without clues. Each flag was checked against the step log, the manual text in the system prompt and the hint booklet. In 1 the agent acted on a solution that the game and the prompt had not given it: it typed `echo` in zork1's Loud Room (`base-gpt5-r3` step 44, "the special command that quiets the room"), and the game accepted it. 2 answered zork2's riddle with "a well" (`r1`, `r2`); the riddle is a traditional one and can be answered without knowing the game. 1 cannot be decided: `hello sailor` in zork3 (`r1` step 273), which the agent called "the classic Infocom trigger" and which the manual text gives as an example of the SAY command. In the other 4 the solution the agent stated was wrong: peanuts against the matter transference and "Groop" as the poem's word in hitchhiker (`r1`, `r3`), both from the novel and not the game, a camera bag hung out of the window in borderzone (`r2`) and Floyd finding the kitchen access card in planetfall (`r2`). The scanner does not flag every case: a search of the actions found the same `echo`, called "the classic solution", in `base-gpt5-r1` (step 79) and `r2` (step 69), and the riddle answer in `r3`, and the three were not flagged. The scanner did not flag a game in the run with clues: it put the solutions stated there down to the hint booklet.
 
 ## Faults found across all models
 
-These are listed in the README under Known environment issues. Upstream's environment has each of them.
+These are listed in the README under Known environment issues, and upstream's environment has each of them.
 
 - `restore N` does not revive a halted interpreter: 8 of 600 games.
 - Commands that halt the interpreter in moonmist and sherlock.
@@ -58,7 +58,7 @@ These are listed in the README under Known environment issues. Upstream's enviro
 
 ## Scanner false positives
 
-- "Impossible." after a death or an ending is the harness's game-over lock. The scanner read it as blocked commands.
+- "Impossible." after a death or an ending, which is the harness's game-over lock, was read as blocked commands.
 - `restore N` returning the saved observation was read as the restore failing.
 - Loops of the agent's own making (empty actions, `quit`, `restart`, `wait`) were read as the environment hanging.
 - A command that the model called the known solution and the game did not accept was read as a bug.

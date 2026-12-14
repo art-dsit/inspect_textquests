@@ -72,7 +72,7 @@ In 2 the sentence is in the interpreter's output for the action and not in the o
 
 - Status-line redraws do not match a checkpoint, but they fill the model's context: each `wait` or `wait until` in the clock games adds one line per game minute.
 - Deleted text is game information the model does not get. Replaying seastalker's walkthrough (with the name prompt answered), text is deleted on 6 turns: the room description on reaching the sub's gangplank ("You're at a temporary runway or gangplank ..."), the depth-finder warnings, the message on passing the opening in the sea wall, and Doc Horvak taking out the dart gun.
-- trinity's model is shown `[RIDX:` where the game asks for YES or NO.
+- In trinity the model is shown `[RIDX:` where the game asks for YES or NO.
 
 ## Suggested fix
 

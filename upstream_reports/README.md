@@ -1,6 +1,6 @@
 # Upstream reports
 
-Reports of faults in the upstream TextQuests benchmark ([arXiv 2507.23701](https://arxiv.org/abs/2507.23701)). Each report is written so that it can be filed as an upstream issue as it stands. They are kept in this repository and have not been filed. Anyone is free to file them upstream.
+Reports of faults in the upstream TextQuests benchmark ([arXiv 2507.23701](https://arxiv.org/abs/2507.23701)). Each report is written so that it can be filed as an upstream issue as it stands. They have not been filed, and anyone can file them.
 
 ## What the reports are about
 

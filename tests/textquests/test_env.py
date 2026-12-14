@@ -58,7 +58,7 @@ class TestZork1:
     def test_death_restore_restart(self, env: TextQuestsEnv) -> None:
         observations = play(env, ZORK1_DEATH)
         assert "You have died" in observations[-1]
-        # Zork resurrects you: Jericho says done but there is no [EVENT: GAME OVER] marker
+        # Zork resurrects you: Jericho says done but the game does not print [EVENT: GAME OVER]
         assert env.state.game_over is False
 
         # Checkpoint k is the state before the action taken at step k
@@ -454,7 +454,7 @@ def test_verbs_go_last() -> None:
     assert _verbs_go_last([("a:1",)]) == [("a:1",)]
     assert _verbs_go_last([("verbs:1",), ("rooms:2",)]) == [("rooms:2",)]
     assert _verbs_go_last([("rooms:2",), ("verbs:1",)]) == [("rooms:2",)]
-    # upstream keeps the first marker whenever it isn't from verbs.zil, even if neither is
+    # upstream keeps the first marker whenever it isn't from verbs.zil, also when the second isn't
     assert _verbs_go_last([("rooms:2",), ("rooms:3",)]) == [("rooms:2",)]
     three: list[Marker] = [("a:1",), ("b:2",), ("c:3",)]
     assert _verbs_go_last(three) == three

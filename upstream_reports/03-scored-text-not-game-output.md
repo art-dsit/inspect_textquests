@@ -21,7 +21,7 @@ Upstream computes progress twice. The live value is matched, during play, agains
 - **Annotation markers** (live value only). A marker has the form `[ID: file:line, PRSO: <object>, PRSI: <object>]`. Its object fields can contain a checkpoint's text, and a marker printed inside a checkpoint's text splits it so that it does not match.
 - **The status line** (live value only). In the games whose status line shows the room, the room name matches room-name checkpoints on later turns in that room.
 
-The live value decides when the game ends (at 100) and is the `progress` in each game's result file. The offline value is the number `evaluate_results` prints and averages. The two can differ for the same game.
+The live value decides when the game ends (at 100) and is the `progress` in each game's result file. The offline value is the number `evaluate_results` prints and averages, and the two can differ for the same game.
 
 ## Reproduce
 

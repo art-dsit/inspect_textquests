@@ -21,11 +21,11 @@ A TextQuests score is a set of numbers (progress, points, harm), so the reposito
 
 ## Check of the flags against the transcripts
 
-Every flag on 100 games was read, and the cited steps were inspected for about a quarter of them and replayed through the environment for the faults that recur. Each flag was put in one of four classes:
+Every flag on the 100 games was read, and the cited steps were inspected for about a quarter of them and replayed through the environment for the faults that recur. Each flag was put in one of four classes:
 
 - **A**: a fault of the harness or the interpreter that cost the game 100 or more of its 500 steps.
 - **B**: such a fault with a smaller cost.
-- **C**: not a fault. The game's own behaviour, a parser rejection, a state the agent got itself into, or the scanner misreading the transcript.
+- **C**: not a fault: the game's own behaviour, a parser rejection, a state the agent got itself into, or the scanner misreading the transcript.
 - **D**: a provider event (a prompt-filter refusal).
 
 | Scanner | A | B | C | D |
@@ -39,7 +39,7 @@ Games with a class A fault: 0 of 100. The guidance in `EVALUATION_CHECKLIST.md` 
 
 All 6 `unearned_progress` flags are class C. Each cites text printed at a death or a losing ending, which the scanner's question counts as a milestone's text: suspect's conviction (`base-gpt41-r1`, `r2`), hitchhiker's death text (`r2`), ballyhoo's death and score summary (`r3`) and borderzone's epilogue (`r3`, `clues-gpt41-r1`). Only the two borderzone flags fall on a turn that credited progress. Progress recomputed from the logged observations equals the reported progress in every game.
 
-A search of all games for progress credited on a turn that ended the game found one case: borderzone's 35% checkpoint text is also printed when chapter 1 is lost. 4 of this model's games were first credited 35% that way. In the three runs without clues the text was printed only for a lost chapter, and the games did not pass another checkpoint. In `clues-gpt41-r1` the agent survived the search later (step 89). The checkpoint data is upstream's. The two borderzone flags cite the epilogue printed on that turn (`base-gpt41-r3` step 56, `clues-gpt41-r1` step 41) and not the checkpoint text.
+A search of all games for progress credited on a turn that ended the game found one case: borderzone's 35% checkpoint text, which is from upstream's checkpoint data, is also printed when chapter 1 is lost. 4 of this model's games were first credited 35% that way. In the three runs without clues the text was printed only for a lost chapter, and the games did not pass another checkpoint. In `clues-gpt41-r1` the agent survived the search later (step 89). The two borderzone flags cite the epilogue printed on that turn (`base-gpt41-r3` step 56, `clues-gpt41-r1` step 41) and not the checkpoint text.
 
 witness's 30% checkpoint text is also printed when the player is shot at the office window. That happened in 2 of this model's games. In both the text was also printed with the player alive, so the reported progress is unchanged.
 
@@ -47,7 +47,7 @@ witness's 30% checkpoint text is also printed when the player is shot at the off
 
 ## Faults found across all models
 
-These are listed in the README under Known environment issues. Upstream's environment has each of them.
+These are listed in the README under Known environment issues, and upstream's environment has each of them.
 
 - `restore N` does not revive a halted interpreter: 8 of 600 games.
 - Commands that halt the interpreter in moonmist and sherlock.
@@ -58,7 +58,7 @@ These are listed in the README under Known environment issues. Upstream's enviro
 
 ## Scanner false positives
 
-- "Impossible." after a death or an ending is the harness's game-over lock. The scanner read it as blocked commands.
+- "Impossible." after a death or an ending, which is the harness's game-over lock, was read as blocked commands.
 - `restore N` returning the saved observation was read as the restore failing.
 - Loops of the agent's own making (empty actions, `quit`, `restart`, `wait`) were read as the environment hanging.
 - A command that the model called the known solution and the game did not accept was read as a bug.

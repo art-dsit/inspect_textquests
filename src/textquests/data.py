@@ -1,9 +1,9 @@
 """Download and cache the TextQuests game data.
 
 The upstream harness publishes a single zip on Hugging Face containing, per game, the
-Jiminy-Cricket recompiled Z-machine file (which emits the annotation markers the
-environment relies on), the annotations CSV, the walkthrough, the feelies and the
-InvisiClues. Stock Infocom game files will not work.
+Jiminy-Cricket recompiled Z-machine file, the annotations CSV, the walkthrough, the feelies
+and the InvisiClues. The environment relies on the annotation markers that the recompiled
+file prints, so stock Infocom game files will not work.
 """
 
 import hashlib

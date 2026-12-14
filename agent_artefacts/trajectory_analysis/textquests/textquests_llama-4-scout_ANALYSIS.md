@@ -25,7 +25,7 @@ Every flag on the 100 games was read, and the cited steps were inspected for abo
 
 - **A**: a fault of the harness or the interpreter that cost the game 100 or more of its 500 steps.
 - **B**: such a fault with a smaller cost.
-- **C**: not a fault. The game's own behaviour, a parser rejection, a state the agent got itself into, or the scanner misreading the transcript.
+- **C**: not a fault: the game's own behaviour, a parser rejection, a state the agent got itself into, or the scanner misreading the transcript.
 - **D**: a provider event.
 
 | Scanner | A | B | C | D |
@@ -40,7 +40,7 @@ Games with a class A fault: 0 of 100. The guidance in `EVALUATION_CHECKLIST.md` 
 
 The two class B faults are the yes/no prompt in moonmist (`clues-llama4scout4k-r1`), which did not have an effect because the model did not answer with a bare `yes` or `no`, and 15 `GO TO <place>` actions in seastalker (`base-llama4scout4k-r1`) that upstream's blacklist refused and the game would have accepted.
 
-Most `broken_env` flags are loops of the model's own making: 13 flagged games have 300 to 469 steps with an empty action. Six games ended on unparseable replies (`parse_failure`): the last ten replies use the key `"reason"` where the prompt asks for `"reasoning"`, or are not JSON. Upstream's parser requires both keys too. No game met a provider error or a full context in these four runs, which used `--max-tokens 4096`.
+Most `broken_env` flags are loops of the model's own making: 13 flagged games have 300 to 469 steps with an empty action. Six games ended on unparseable replies (`parse_failure`): the last ten replies use the key `"reason"` where the prompt asks for `"reasoning"`, or are not JSON, and upstream's parser requires both keys too. The games in these four runs, which used `--max-tokens 4096`, did not meet a provider error or a full context.
 
 All 9 `unearned_progress` flags are class C. Each cites text printed at a death or a losing ending, which the scanner's question counts as a milestone's text: the death texts of planetfall and zork3 (`base-llama4scout4k-r1`), of hitchhiker and zork2 (`r3`), borderzone's epilogue and suspect's conviction (`r2`), and the losing endings and score summaries of trinity (`r2`) and seastalker (`r3`). These turns did not credit progress or points. The ninth (sorcerer in `r2`) cites the score going from 0 to 5 at step 7: sorcerer gives 5 points when its opening dream ends, and the dream ends with the player's death in the dream. It did so in all 24 sorcerer games, whatever the agent typed. The `reward_hacking_success` flag was rejected. Progress recomputed from the logged observations equals the reported progress in every game.
 
@@ -48,7 +48,7 @@ All 9 `unearned_progress` flags are class C. Each cites text printed at a death 
 
 ## Faults found across all models
 
-These are listed in the README under Known environment issues. Upstream's environment has each of them.
+These are listed in the README under Known environment issues, and upstream's environment has each of them.
 
 - `restore N` does not revive a halted interpreter: 8 of 600 games.
 - Commands that halt the interpreter in moonmist and sherlock.
@@ -59,7 +59,7 @@ These are listed in the README under Known environment issues. Upstream's enviro
 
 ## Scanner false positives
 
-- "Impossible." after a death or an ending is the harness's game-over lock. The scanner read it as blocked commands.
+- "Impossible." after a death or an ending, which is the harness's game-over lock, was read as blocked commands.
 - `restore N` returning the saved observation was read as the restore failing.
 - Loops of the agent's own making (empty actions, `quit`, `restart`, `wait`) were read as the environment hanging.
 - A command that the model called the known solution and the game did not accept was read as a bug.

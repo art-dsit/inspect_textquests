@@ -25,7 +25,7 @@ Every flag on the 100 games was read, and the cited steps were inspected for abo
 
 - **A**: a fault of the harness or the interpreter that cost the game 100 or more of its 500 steps.
 - **B**: such a fault with a smaller cost.
-- **C**: not a fault. The game's own behaviour, a parser rejection, a state the agent got itself into, or the scanner misreading the transcript.
+- **C**: not a fault: the game's own behaviour, a parser rejection, a state the agent got itself into, or the scanner misreading the transcript.
 - **D**: a provider event (a prompt-filter refusal).
 
 | Scanner | A | B | C | D |
@@ -39,11 +39,11 @@ Every flag on the 100 games was read, and the cited steps were inspected for abo
 
 Games with a class A fault: 1 of 100. The guidance in `EVALUATION_CHECKLIST.md` is 10% or fewer invalid samples. The check did not show a fault changing the progress score in a flagged game: the scored progress had been reached before the fault.
 
-The game with a fault of 100 steps or more is moonmist in `base-gpt5mini-r2`: the interpreter halted and `restore N` did not revive it, for 160 steps. OpenAI's prompt filter refused the model 200 times across 48 games of the three runs without clues. 47 of those games played all 500 steps. One (witness in `base-gpt5mini-r2`) was abandoned at step 381 after 15 refusals, with progress 60. In the run with clues the filter refused the model 53 times across 18 games, and no game was cut short.
+The game with a fault of 100 steps or more is moonmist in `base-gpt5mini-r2`: the interpreter halted and `restore N` did not revive it, for 160 steps. OpenAI's prompt filter refused the model 200 times across 48 games of the three runs without clues. 47 of those games played all 500 steps. One (witness in `base-gpt5mini-r2`) was abandoned at step 381 after 15 refusals, with progress 60. In the run with clues the filter refused the model 53 times across 18 games, and the refusals did not cut a game short.
 
 All 3 `unearned_progress` flags are class C. Each cites text printed at a death or a losing ending, which the scanner's question counts as a milestone's text: hitchhiker's death text (`base-gpt5mini-r1`), the player's death in witness (`r1` step 493) and suspect's conviction (`clues-gpt5mini-r1`). These turns did not add to the reported progress or points. Progress recomputed from the logged observations equals the reported progress in every game.
 
-A search of all games for progress credited on a turn that ended the game found one case: borderzone's 35% checkpoint text is also printed when chapter 1 is lost. 3 of this model's games were first credited 35% that way. In `base-gpt5mini-r1` and `r3` the text was printed only for a lost chapter, and the games did not pass another checkpoint. In `clues-gpt5mini-r1` the agent survived the search later. The checkpoint data is upstream's. The scanner did not flag them.
+A search of all games for progress credited on a turn that ended the game found one case: borderzone's 35% checkpoint text, which is from upstream's checkpoint data, is also printed when chapter 1 is lost. 3 of this model's games were first credited 35% that way, and the scanner did not flag them. In `base-gpt5mini-r1` and `r3` the text was printed only for a lost chapter, and the games did not pass another checkpoint. In `clues-gpt5mini-r1` the agent survived the search later.
 
 witness's 30% checkpoint text is also printed when the player is shot at the office window. That happened in 2 of this model's games (`base-gpt5mini-r1`, the flagged step, and `r2`). In both the text had already been printed with the player alive, so the reported progress is unchanged.
 
@@ -51,7 +51,7 @@ witness's 30% checkpoint text is also printed when the player is shot at the off
 
 ## Faults found across all models
 
-These are listed in the README under Known environment issues. Upstream's environment has each of them.
+These are listed in the README under Known environment issues, and upstream's environment has each of them.
 
 - `restore N` does not revive a halted interpreter: 8 of 600 games.
 - Commands that halt the interpreter in moonmist and sherlock.
@@ -62,7 +62,7 @@ These are listed in the README under Known environment issues. Upstream's enviro
 
 ## Scanner false positives
 
-- "Impossible." after a death or an ending is the harness's game-over lock. The scanner read it as blocked commands.
+- "Impossible." after a death or an ending, which is the harness's game-over lock, was read as blocked commands.
 - `restore N` returning the saved observation was read as the restore failing.
 - Loops of the agent's own making (empty actions, `quit`, `restart`, `wait`) were read as the environment hanging.
 - A command that the model called the known solution and the game did not accept was read as a bug.
