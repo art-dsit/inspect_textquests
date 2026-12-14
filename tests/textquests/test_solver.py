@@ -337,7 +337,7 @@ def test_parse_failure_retries_then_ends_episode() -> None:
     assert store.steps == 1
     assert store.ended == "parse_failure"
     assert score_value(sample)["parse_failure"] == 1.0
-    # system, user, assistant, then the user turn whose reply never parsed
+    # system, user, assistant, then the user turn whose reply did not parse
     assert len(sample.messages) == 4, "failed attempts are not added to the history"
     assert score_value(sample)["steps"] == 1
 

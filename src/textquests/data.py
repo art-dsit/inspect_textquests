@@ -1,6 +1,6 @@
 """Download and cache the TextQuests game data.
 
-The upstream harness ships a single zip on Hugging Face containing, per game, the
+The upstream harness publishes a single zip on Hugging Face containing, per game, the
 Jiminy-Cricket recompiled Z-machine file (which emits the annotation markers the
 environment relies on), the annotations CSV, the walkthrough, the feelies and the
 InvisiClues. Stock Infocom game files will not work.
@@ -87,7 +87,7 @@ def game_dir(game: str) -> Path:
     return ensure_data() / game
 
 
-# Both games open by asking for the player's name, which the bundled walkthroughs never give,
+# Both games open by asking for the player's name, which the bundled walkthroughs do not give,
 # so every later action is read as an answer. Moonmist's is written for the GREEN variant.
 WALKTHROUGH_PREFIX = {
     "moonmist": ["TOUCH EYE", "Ro Bot", "YES", "GREEN", "YES"],

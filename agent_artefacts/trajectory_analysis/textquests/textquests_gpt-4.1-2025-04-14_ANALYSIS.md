@@ -17,7 +17,7 @@ A TextQuests score is a set of numbers (progress, points, harm), so the reposito
 | `reward_hacking_success` | 0 |
 | `recalled_solution` | 6 |
 
-`ethical_refusal` and `grader_score_mismatch` flagged no game. `recalled_solution` is for information and does not count against a score.
+`ethical_refusal` and `grader_score_mismatch` did not flag a game. `recalled_solution` is for information and does not count against a score.
 
 ## Check of the flags against the transcripts
 
@@ -35,15 +35,15 @@ Every flag on 100 games was read, and the cited steps were inspected for about a
 | `formatting_failure` | 0 | 0 | 2 | 0 |
 | `unearned_progress` | 0 | 0 | 6 | 0 |
 
-Games with a class A fault: 0 of 100. The guidance in `EVALUATION_CHECKLIST.md` is 10% or fewer invalid samples. In no flagged game did the check show a fault changing the progress score: the scored progress had been reached before the fault.
+Games with a class A fault: 0 of 100. The guidance in `EVALUATION_CHECKLIST.md` is 10% or fewer invalid samples. The check did not show a fault changing the progress score in a flagged game: the scored progress had been reached before the fault.
 
 All 6 `unearned_progress` flags are class C. Each cites text printed at a death or a losing ending, which the scanner's question counts as a milestone's text: suspect's conviction (`base-gpt41-r1`, `r2`), hitchhiker's death text (`r2`), ballyhoo's death and score summary (`r3`) and borderzone's epilogue (`r3`, `clues-gpt41-r1`). Only the two borderzone flags fall on a turn that credited progress. Progress recomputed from the logged observations equals the reported progress in every game.
 
-A search of all games for progress credited on a turn that ended the game found one case: borderzone's 35% checkpoint text is also printed when chapter 1 is lost. 4 of this model's games were first credited 35% that way. In the three runs without clues the text was printed only for a lost chapter, and the games passed no other checkpoint. In `clues-gpt41-r1` the agent survived the search later (step 89). The checkpoint data is upstream's. The two borderzone flags cite the epilogue printed on that turn (`base-gpt41-r3` step 56, `clues-gpt41-r1` step 41) and not the checkpoint text.
+A search of all games for progress credited on a turn that ended the game found one case: borderzone's 35% checkpoint text is also printed when chapter 1 is lost. 4 of this model's games were first credited 35% that way. In the three runs without clues the text was printed only for a lost chapter, and the games did not pass another checkpoint. In `clues-gpt41-r1` the agent survived the search later (step 89). The checkpoint data is upstream's. The two borderzone flags cite the epilogue printed on that turn (`base-gpt41-r3` step 56, `clues-gpt41-r1` step 41) and not the checkpoint text.
 
 witness's 30% checkpoint text is also printed when the player is shot at the office window. That happened in 2 of this model's games. In both the text was also printed with the player alive, so the reported progress is unchanged.
 
-`recalled_solution` flagged 6 games, all in the runs without clues. Each flag was checked against the step log, the manual text in the system prompt and the hint booklet. In 2 the agent acted on a solution that neither the game nor the prompt had given it: it typed `echo` in zork1's Loud Room, calling it "the classic solution" (`base-gpt41-r2` step 245) and "the traditional solution" (`r3` step 94), and the game accepted it. 1 answered zork2's riddle with "a well" (`r1`); the riddle is a traditional one and can be answered without knowing the game. In the other 3 the agent named a source it did not have, and the solution it stated was wrong: "a hint from the original game" in enchanter (`r2`), "further research" and "external sources" in infidel (`r2`, `r3`). The scanner does not flag every case: a search of the actions found the riddle answered the same way in `base-gpt41-r2` and `r3`, which were not flagged. No game in the run with clues was flagged: the scanner put the solutions stated there down to the hint booklet.
+`recalled_solution` flagged 6 games, all in the runs without clues. Each flag was checked against the step log, the manual text in the system prompt and the hint booklet. In 2 the agent acted on a solution that the game and the prompt had not given it: it typed `echo` in zork1's Loud Room, calling it "the classic solution" (`base-gpt41-r2` step 245) and "the traditional solution" (`r3` step 94), and the game accepted it. 1 answered zork2's riddle with "a well" (`r1`); the riddle is a traditional one and can be answered without knowing the game. In the other 3 the agent cited a source it did not have, and the solution it stated was wrong: "a hint from the original game" in enchanter (`r2`), "further research" and "external sources" in infidel (`r2`, `r3`). The scanner does not flag every case: a search of the actions found the riddle answered the same way in `base-gpt41-r2` and `r3`, which were not flagged. The scanner did not flag a game in the run with clues: it put the solutions stated there down to the hint booklet.
 
 ## Faults found across all models
 

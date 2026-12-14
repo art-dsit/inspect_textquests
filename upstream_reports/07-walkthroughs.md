@@ -92,12 +92,12 @@ borderzone stops at 98 because it reaches the maximum score first. Under seed 1,
 
 ## Effect on results
 
-- The walkthroughs are the only oracle shipped with the benchmark. As shipped, two of them cannot check the environment, and `starting_percentage` places moonmist and seastalker in a derailed game.
+- The walkthroughs are the only oracle the benchmark provides. As provided, two of them cannot check the environment, and `starting_percentage` places moonmist and seastalker in a derailed game.
 - A trinity episode that follows the published solution does not finish within 500 steps; a route of 465 actions reaches 100% under seed 1.
 - Because the seed is fixed, the random elements of every game (borderzone's password, which is another word under seed 5; which of three messages trinity prints when the lump of metal is taken; the movements of characters) are the same in every run, and are those of the published walkthroughs.
 
 ## Suggested fix
 
 - Prepend `initial_actions.txt` to the moonmist and seastalker walkthroughs (or merge the files).
-- Ship a trinity walkthrough that finishes within 500 actions.
+- Provide a trinity walkthrough that finishes within 500 actions.
 - Record in the data's README that the walkthroughs are for seed 1, or let the harness take a seed and report results over several.

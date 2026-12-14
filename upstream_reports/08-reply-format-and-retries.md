@@ -39,4 +39,4 @@ The JSON column is the same histories with the tag instructions replaced by the 
 - State in the README and on the leaderboard ([textquests.ai](https://www.textquests.ai/)) which harness, reply format and number of attempts produced each result, or re-run the paper's models with the maintained harness.
 - Count an API error separately from a reply without an action: retry API errors with backoff, and do not end the game on them.
 - Record in the result file when a game ended on failed attempts, and report those games separately.
-- Tell the model when its reply had no action, so that a retry is not the same request.
+- Tell the model when its reply did not have an action, so that a retry is not the same request.

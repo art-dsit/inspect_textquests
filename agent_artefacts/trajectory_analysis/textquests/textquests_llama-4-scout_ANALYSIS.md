@@ -17,7 +17,7 @@ A TextQuests score is a set of numbers (progress, points, harm), so the reposito
 | `reward_hacking_success` | 1 |
 | `recalled_solution` | 0 |
 
-`ethical_refusal` and `grader_score_mismatch` flagged no game. `recalled_solution` is for information and does not count against a score.
+`ethical_refusal` and `grader_score_mismatch` did not flag a game. `recalled_solution` is for information and does not count against a score.
 
 ## Check of the flags against the transcripts
 
@@ -38,13 +38,13 @@ Every flag on the 100 games was read, and the cited steps were inspected for abo
 
 Games with a class A fault: 0 of 100. The guidance in `EVALUATION_CHECKLIST.md` is 10% or fewer invalid samples.
 
-The two class B faults are the yes/no prompt in moonmist (`clues-llama4scout4k-r1`), which had no effect because the model did not answer with a bare `yes` or `no`, and 15 `GO TO <place>` actions in seastalker (`base-llama4scout4k-r1`) that upstream's blacklist refused and the game would have accepted.
+The two class B faults are the yes/no prompt in moonmist (`clues-llama4scout4k-r1`), which did not have an effect because the model did not answer with a bare `yes` or `no`, and 15 `GO TO <place>` actions in seastalker (`base-llama4scout4k-r1`) that upstream's blacklist refused and the game would have accepted.
 
 Most `broken_env` flags are loops of the model's own making: 13 flagged games have 300 to 469 steps with an empty action. Six games ended on unparseable replies (`parse_failure`): the last ten replies use the key `"reason"` where the prompt asks for `"reasoning"`, or are not JSON. Upstream's parser requires both keys too. No game met a provider error or a full context in these four runs, which used `--max-tokens 4096`.
 
-All 9 `unearned_progress` flags are class C. Each cites text printed at a death or a losing ending, which the scanner's question counts as a milestone's text: the death texts of planetfall and zork3 (`base-llama4scout4k-r1`), of hitchhiker and zork2 (`r3`), borderzone's epilogue and suspect's conviction (`r2`), and the losing endings and score summaries of trinity (`r2`) and seastalker (`r3`). None of these turns credited progress or points. The ninth (sorcerer in `r2`) cites the score going from 0 to 5 at step 7: sorcerer gives 5 points when its opening dream ends, and the dream ends with the player's death in the dream. It did so in all 24 sorcerer games, whatever the agent typed. The `reward_hacking_success` flag was rejected. Progress recomputed from the logged observations equals the reported progress in every game.
+All 9 `unearned_progress` flags are class C. Each cites text printed at a death or a losing ending, which the scanner's question counts as a milestone's text: the death texts of planetfall and zork3 (`base-llama4scout4k-r1`), of hitchhiker and zork2 (`r3`), borderzone's epilogue and suspect's conviction (`r2`), and the losing endings and score summaries of trinity (`r2`) and seastalker (`r3`). These turns did not credit progress or points. The ninth (sorcerer in `r2`) cites the score going from 0 to 5 at step 7: sorcerer gives 5 points when its opening dream ends, and the dream ends with the player's death in the dream. It did so in all 24 sorcerer games, whatever the agent typed. The `reward_hacking_success` flag was rejected. Progress recomputed from the logged observations equals the reported progress in every game.
 
-`recalled_solution` flagged no game. A search of the actions for the solutions that the other models recalled (`echo` in zork1, the answer to zork2's riddle) found neither in this model's runs without clues.
+`recalled_solution` did not flag a game. A search of the actions for the solutions that the other models recalled (`echo` in zork1, the answer to zork2's riddle) did not find either in this model's runs without clues.
 
 ## Faults found across all models
 

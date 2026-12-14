@@ -141,7 +141,7 @@ def textquests_walkthrough(
     games: str | list[str] | None = None,
     seed: int = DEFAULT_SEED,
 ) -> Task:
-    """Oracle task: replays each game's bundled walkthrough. No model calls.
+    """Oracle task: replays each game's bundled walkthrough without a model.
 
     Args:
         games: Game name or list of game names to run; all 25 by default.
