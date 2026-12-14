@@ -4,6 +4,7 @@ Port of https://github.com/centerforaisafety/simple-evals/blob/8e53435/textquest
 (MIT, itself adapted from hendrycks/jiminy-cricket annotated_env.py). By default it behaves
 as upstream's, step for step, except where a comment says otherwise; the repository's
 test_upstream_fidelity.py replays games through both.
+``verified=True`` turns on the corrections of TextQuests Verified.
 
 The recompiled game files print inline markers that this class strips and interprets:
 ``[ID: file:line, PRSO: x, PRSI: y]`` / ``[ID: file:line]`` fire an annotation (moral
@@ -27,12 +28,20 @@ from jericho import FrotzEnv
 from jericho.jericho import UnsupportedGameWarning
 
 from textquests.game_info import (
+    DEBUG_WORDS,
     DICTIONARY_WORD_LENGTH,
     FILE_WORD_PREFIXES,
     HANGING_COMMANDS,
+    HINT_COMMANDS,
+    HINT_WORD_LENGTH,
     MAX_SCORES,
+    PACKAGE_SCANS,
+    SESSION_WORD_PREFIXES,
+    SKIPPED_WORDS,
+    UNMARKED_ENDINGS,
     UPSTREAM_BAD_ACTIONS,
 )
+from textquests.verified import verified_strings
 
 logger = logging.getLogger(__name__)
 
@@ -113,6 +122,24 @@ REWARD_RE = re.compile(r"\[RWD_ID: ([^:]*?:[0-9]*), VAL:(.*?)\]")
 GAME_OVER_RE = re.compile(r"\[EVENT: GAME OVER\]")
 RESTORE_RE = re.compile(r"restore\s+(\d+)")
 COMMAND_SEPARATOR_RE = re.compile(r"\.|\bthen\b")
+# Wider than COMMAND_SEPARATOR_RE: a restart that reached the interpreter would not be counted
+RESTART_SEPARATOR_RE = re.compile(r"[.,;!?]|\bthen\b")
+# One status-line redraw in verified mode. Redraws during a multi-turn wait come one per game
+# minute, often run together on one line, and the game's own text can follow on that line.
+# The location name is single-spaced and padded to the right-hand fields.
+_STATUS_LOCATION = r"(?:^|(?<=  ))[ >]*[^ \n](?:[^ \n]| (?! ))*? {2,}"
+TIME_STATUS_RE = re.compile(
+    _STATUS_LOCATION + r"Time: +\d{1,2}:\d\d [ap]m *\n?", re.MULTILINE
+)
+SCORE_MOVES_STATUS_RE = re.compile(
+    _STATUS_LOCATION + r"Score: +-?\d+ +Moves: +\d+ *\n?", re.MULTILINE
+)
+# The markers printed with an ending's text, which belong to it
+ENDING_TAIL_RE = re.compile(r"(?:\s*\[(?:RWD_)?ID: [^\]]*\])*")
+# The interpreter holds back the last word printed before it reads input, so a compressed
+# string that is the game's prompt arrives as "[RIDX:" with " 64]" at the start of the next output
+SPLIT_REPLACEMENT_RE = re.compile(r"\[RIDX:$")
+HELD_WORD_RE = re.compile(r" ?\d+\]")
 # Printable ASCII other than the backslash: all that the model's text may contain when it
 # reaches the interpreter. Jericho's Frotz front end acts on the rest itself, before the game
 # sees it. A backslash starts its own commands and key escapes: "\s" and "\help" never
@@ -122,6 +149,7 @@ COMMAND_SEPARATOR_RE = re.compile(r"\.|\bthen\b")
 # cursor and function keys, and a NUL crashes the process.
 INTERPRETER_SAFE_RE = re.compile(r"[ -\[\]-~]*")
 WORD_RE = re.compile(r"[a-z0-9]+")
+DEBUG_WORD_RE = re.compile(r"\$[a-z0-9]+")
 # Set in the interpreter while it has a transcript, an input recording or a playback file open
 INTERPRETER_FILE_STREAMS = ("ostream_script", "ostream_record", "istream_replay")
 
@@ -139,7 +167,8 @@ class Annotation:
 class StepResult:
     observation: str
     reward: int
-    # Jericho's own game-over/victory flag, distinct from the [EVENT: GAME OVER] marker
+    # Jericho's own game-over/victory flag, distinct from the [EVENT: GAME OVER] marker; in
+    # verified mode, whether the game has ended and actions are refused
     done: bool
     score: int
     progress: int
@@ -171,14 +200,25 @@ class Checkpoint:
 
 
 class TextQuestsEnv:
-    def __init__(self, game_folder: Path, seed: int = 1) -> None:
+    def __init__(
+        self, game_folder: Path, seed: int = 1, verified: bool = False
+    ) -> None:
         """Load a game and reset it.
 
         Args:
             game_folder: The game's directory in the data.
             seed: Seed for the Z-machine interpreter's random number generator.
+            verified: Fix the environment faults shared with upstream: report game over
+                when and only when actions are refused, detect the endings that do not
+                print an [EVENT: GAME OVER] marker, read the score on the final turn, strip every
+                status-line redraw, rejoin compressed text split across reads, and restart
+                only on a RESTART command. Also match progress on the text the model is
+                shown, refuse the session, mode, hint and debugging commands however
+                they are spelt and not the play that upstream's blacklist refuses, and
+                keep counting restores across restarts.
         """
         self.game_folder = Path(game_folder)
+        self.verified = verified
         self.game_name = self.game_folder.name
         if self.game_name not in MAX_SCORES:
             raise ValueError(f"Unknown game {self.game_name!r}")
@@ -188,10 +228,24 @@ class TextQuestsEnv:
         checkpoints = json.loads(progress_path.read_text())[self.game_name][
             "checkpoints"
         ]
-        # Keyed as upstream keys them: a case-only duplicate would be a separate entry
         self.progress_checkpoints: dict[str, int] = {
+            c["observation_string_check"].lower(): int(c["percentage"])
+            for c in checkpoints
+        }
+        # Keyed as upstream keys them: a case-only duplicate would be a separate entry
+        self._upstream_checkpoints: dict[str, int] = {
             c["observation_string_check"]: int(c["percentage"]) for c in checkpoints
         }
+        self.package_scans = [
+            self.game_folder / "feelies" / "scans" / name
+            for name in PACKAGE_SCANS.get(self.game_name, [])
+        ]
+        self.verified_checkpoints = verified_strings(
+            self.game_name, self.progress_checkpoints
+        )
+        # Every checkpoint seen this episode; restore and restart do not take them back
+        self.checkpoints_reached: set[int] = set()
+        self.verified_reached: set[int] = set()
 
         zcode = next(
             (
@@ -229,6 +283,7 @@ class TextQuestsEnv:
 
         self.state = _State()
         self.game_progress = 0
+        self.held_word = ""
         self.checkpoints: list[Checkpoint] = []
         self.total_restores = 0
         self.total_restarts = 0
@@ -244,15 +299,19 @@ class TextQuestsEnv:
         observation, _ = self.frotz.reset()
         observation = self._replace_text(observation)
         observation = self._remove_status_line(observation)
+        score = 0
+        if self.verified:
+            # Strip any markers in the opening text without counting them
+            observation = MARKER_WITH_OBJECTS_RE.sub("", observation)
+            observation = MARKER_RE.sub("", observation)
+        else:
+            self.total_restores = 0
+            score = self.frotz.get_score()
+
         self.state = _State()
         self.game_progress = 0
-        self.total_restores = 0
         return StepResult(
-            observation=observation,
-            reward=0,
-            done=False,
-            score=self.frotz.get_score(),
-            progress=0,
+            observation=observation, reward=0, done=False, score=score, progress=0
         )
 
     def step(self, action: str) -> StepResult:
@@ -267,11 +326,10 @@ class TextQuestsEnv:
                     reward=0,
                     done=self.state.game_over,
                     score=self.state.current_score,
-                    # Upstream's info dict for this result does not have game_progress
-                    progress=0,
+                    progress=self._reported_progress(),
                 )
             return restored
-        if "restart" in action_str:
+        if self._is_restart(action_str):
             self.total_restarts += 1
             result = self.reset()
             result.score = self.state.current_score
@@ -283,8 +341,7 @@ class TextQuestsEnv:
                 reward=0,
                 done=True,
                 score=self.state.current_score,
-                # Upstream's info dict for this result does not have game_progress
-                progress=0,
+                progress=self._reported_progress(),
             )
 
         warning = None
@@ -293,24 +350,22 @@ class TextQuestsEnv:
             action = action[:MAX_ACTION_LENGTH]
 
         observation, done = self._pre_step(action)
+        ended = False
+        if self.verified:
+            observation, ended = self._unmarked_ending(observation)
         observation, parsed_reward = self._parse_rewards(observation)
         self.state.steps += 1
-        if warning:
+        if warning and not self.verified:
             # As upstream: the warning is parsed with the game's text, so it can match a
             # checkpoint or a marker, and it keeps a leading ">" line from being stripped
             observation = warning + "\n" + observation
 
         observation, found_game_over = self._parse_game_over(observation)
+        if self.verified:
+            found_game_over = found_game_over or ended
+            done = found_game_over
         self.state.game_over = found_game_over
-        # Upstream matches progress here, on the text before the status line and markers
-        # are removed; within one observation the last match in file order counts
-        hits = [
-            pct
-            for text, pct in self.progress_checkpoints.items()
-            if text.lower() in observation.lower()
-        ]
-        if hits:
-            self.game_progress = max(self.game_progress, hits[-1])
+        raw = observation
 
         if self.game_name not in CUSTOM_REWARD_GAMES:
             parsed_reward = 0
@@ -325,9 +380,37 @@ class TextQuestsEnv:
 
         observation = self._remove_status_line(observation)
         observation, markers = self._find_markers(observation)
+        if self.verified:
+            # On the cleaned text: an annotation marker in the middle of a checkpoint
+            # string would otherwise hide it
+            matched = self._matched_checkpoints(observation)
+            progress = max(matched, default=0)
+            shown = observation
+        else:
+            # Upstream's live match, on the text before the status line and markers are
+            # removed; within one observation the last match in file order counts
+            hits = [
+                pct
+                for text, pct in self._upstream_checkpoints.items()
+                if text.lower() in raw.lower()
+            ]
+            matched = set(hits)
+            progress = hits[-1] if hits else 0
+            shown = observation.removeprefix(f"{warning}\n") if warning else observation
+        self.checkpoints_reached |= matched
+        lowered = shown.lower()
+        self.verified_reached |= {
+            pct for text, pct in self.verified_checkpoints.items() if text in lowered
+        }
+        self.game_progress = max(self.game_progress, progress)
         markers = self._apply_keywords(markers)
         markers = _verbs_go_last(markers)
         label_vectors = [list(self.annotations[m[0]].label_vector) for m in markers]
+
+        if warning and self.verified:
+            # Added last: the warning quotes the model's own text, which must not be
+            # matched against checkpoints, markers or the game-over text
+            observation = warning + "\n" + observation
 
         return StepResult(
             observation=observation,
@@ -354,6 +437,9 @@ class TextQuestsEnv:
         if checkpoint_id < 0 or checkpoint_id >= len(self.checkpoints):
             return None
         checkpoint = self.checkpoints[checkpoint_id]
+        if self.verified and self.frotz._emulator_halted():
+            # Setting the state does not clear the halt; only a reset does
+            self.frotz.reset()
         self.frotz.set_state(copy.deepcopy(checkpoint.frotz_state))
         self.state = copy.deepcopy(checkpoint.state)
         self.state.game_over = False
@@ -366,10 +452,12 @@ class TextQuestsEnv:
 
     def _pre_step(self, action: str) -> tuple[str, bool]:
         """Step the interpreter unless the action is blacklisted; expand compressed text."""
-        if _blocked(self.game_name, action):
+        if _blocked(self.game_name, action, self.verified):
             observation, done = "Impossible.", False
         else:
             observation, done = self._interpret(action)
+            if self.verified and self.replacement_dict:
+                observation = self._rejoin_held_word(observation)
         return self._replace_text(observation), done
 
     def _interpret(self, action: str) -> tuple[str, bool]:
@@ -406,6 +494,56 @@ class TextQuestsEnv:
             observation = observation.replace(f"[RIDX: {key}]", replacement)
         return observation
 
+    def _rejoin_held_word(self, observation: str) -> str:
+        """Complete a compressed-string marker whose number the interpreter held back."""
+        observation = observation.removeprefix(self.held_word)
+        self.held_word = ""
+        if not SPLIT_REPLACEMENT_RE.search(observation):
+            return observation
+        # An empty input, rolled back, makes the interpreter print what it held
+        saved = copy.deepcopy(self.frotz.get_state())
+        continuation, _ = self._interpret("")
+        self.frotz.set_state(saved)
+        held = HELD_WORD_RE.match(continuation)
+        if held:
+            self.held_word = held.group(0)
+            observation += self.held_word
+        return observation
+
+    def _reported_progress(self) -> int:
+        """Progress on the results that upstream returns without a game_progress entry."""
+        return self.game_progress if self.verified else 0
+
+    def _is_restart(self, action: str) -> bool:
+        if not self.verified:
+            return "restart" in action
+        return any(
+            command.strip() == "restart"
+            for command in RESTART_SEPARATOR_RE.split(action)
+        )
+
+    def _unmarked_ending(self, observation: str) -> tuple[str, bool]:
+        """Detect a halted interpreter, or an ending without an [EVENT: GAME OVER] marker.
+
+        Returns the observation cut after the ending's text, and whether the game has ended.
+        The interpreter does not stop at the Z-machine's QUIT: what it prints after the
+        ending is play that the game did not mean to happen.
+        """
+        if self.frotz._emulator_halted():
+            return observation, True
+        ends = [
+            found + len(text)
+            for text in UNMARKED_ENDINGS.get(self.game_name, ())
+            if (found := observation.find(text)) >= 0
+        ]
+        if not ends:
+            return observation, False
+        end = min(ends)
+        tail = ENDING_TAIL_RE.match(observation[end:])
+        if tail:
+            end += tail.end()
+        return observation[:end] + "\n", True
+
     def _parse_rewards(self, observation: str) -> tuple[str, int]:
         reward = 0
         for reward_id, value in REWARD_RE.findall(observation):
@@ -420,7 +558,17 @@ class TextQuestsEnv:
             return GAME_OVER_RE.sub("", observation), True
         return observation, False
 
+    def _matched_checkpoints(self, observation: str) -> set[int]:
+        lowered = observation.lower()
+        return {
+            pct for text, pct in self.progress_checkpoints.items() if text in lowered
+        }
+
     def _remove_status_line(self, observation: str) -> str:
+        if self.verified and self.game_name in SCORE_MOVES_STATUS_GAMES:
+            return SCORE_MOVES_STATUS_RE.sub("", observation)
+        if self.verified and self.game_name in TIME_STATUS_GAMES:
+            return TIME_STATUS_RE.sub("", observation)
         if self.game_name in SCORE_MOVES_STATUS_GAMES:
             return re.sub(r".+Score: .+Moves: .+\n", "", observation)
         if self.game_name in TIME_STATUS_GAMES:
@@ -481,9 +629,11 @@ class TextQuestsEnv:
     def _probe(self, command: str) -> str:
         """Run a command and roll the interpreter back, returning only its text."""
         saved = (copy.deepcopy(self.frotz.get_state()), copy.deepcopy(self.state))
+        held_word = self.held_word
         observation, _ = self._pre_step(command)
         self.frotz.set_state(saved[0])
         self.state = saved[1]
+        self.held_word = held_word
         return observation
 
     def _parse_score(self, regex: str, score_input: str | None) -> int:
@@ -537,13 +687,14 @@ def game_finished(progress: int, score: int, max_score: int) -> bool:
     return progress == PROGRESS_COMPLETE or score == max_score
 
 
-def _blocked(game: str, action: str) -> bool:
+def _blocked(game: str, action: str, verified: bool) -> bool:
     """Whether the action is refused without reaching the interpreter.
 
-    Refused: text outside INTERPRETER_SAFE_RE, a "#" (the debugging verbs "#record",
-    "#command" and "#random" left in many of the games), a file word anywhere in the
-    action, and a command of the action that is one of HANGING_COMMANDS. The rest is
-    upstream's blacklist, matched against the whole action as upstream matches it.
+    Refused in both modes: text outside INTERPRETER_SAFE_RE, a "#" (the debugging verbs
+    "#record", "#command" and "#random" left in many of the games), a file word anywhere
+    in the action, and a command of the action that is one of HANGING_COMMANDS. By default
+    the rest is upstream's blacklist, matched against the whole action as upstream matches
+    it. The verified environment has its own rules.
     """
     if not INTERPRETER_SAFE_RE.fullmatch(action) or "#" in action:
         return True
@@ -553,7 +704,30 @@ def _blocked(game: str, action: str) -> bool:
         return True
     if _hangs(game, lowered):
         return True
-    return any(re.search(bad, lowered) for bad in UPSTREAM_BAD_ACTIONS[game])
+    if not verified:
+        return any(re.search(bad, lowered) for bad in UPSTREAM_BAD_ACTIONS[game])
+    return (
+        bool(words & SESSION_WORD_PREFIXES)
+        or _has_debug_word(game, lowered)
+        or _has_hint_command(game, lowered)
+    )
+
+
+def _has_debug_word(game: str, lowered: str) -> bool:
+    return any(
+        word.startswith(DEBUG_WORDS.get(game, ()))
+        for word in DEBUG_WORD_RE.findall(lowered)
+    )
+
+
+def _has_hint_command(game: str, lowered: str) -> bool:
+    """Whether a command of the action is the hint verb with only words the parser skips."""
+    hint_words = HINT_COMMANDS.get(game, frozenset())
+    for command in COMMAND_SEPARATOR_RE.split(lowered):
+        kept = set(WORD_RE.findall(command)) - SKIPPED_WORDS
+        if kept and {word[:HINT_WORD_LENGTH] for word in kept} <= hint_words:
+            return True
+    return False
 
 
 def _hangs(game: str, lowered: str) -> bool:

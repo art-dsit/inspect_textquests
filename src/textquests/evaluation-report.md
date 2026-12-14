@@ -4,6 +4,8 @@ The [README](README.md#evaluation-report) has the runs' date, commit, versions a
 line, the results without clues against the paper, and the comparison with upstream's
 harness. This file has the spread between repeat runs, the results with clues, the notes on
 individual runs, the models that could not be run, and the trajectory analysis in full.
+The notes on the `textquests_verified` runs are in
+[verified.md](verified.md#notes-on-the-runs).
 
 ## Spread between runs
 
@@ -36,11 +38,17 @@ With clues (`-T with_clues=true`), one run per model. Paper values are from Tabl
 
 OpenAI's prompt filter sometimes refuses a turn ("Invalid prompt: your prompt was flagged
 as potentially violating our usage policy"), and can refuse the same history ten times in a
-row. In the reported runs it refused GPT-5 mini 53 to 72 times in a run of about
-12,500 turns, across 15 to 18 of the games, and GPT-5 twice in its run with clues, and it
-did not refuse GPT-4.1, GPT-4.1 mini or o3. `textquests` counts a refusal as an unparseable
+row. In the `textquests` runs below it refused GPT-5 mini 53 to 72 times in a run of about
+12,500 turns, across 15 to 18 of the games, and GPT-5 twice in its run with clues, and it did
+not refuse GPT-4.1, GPT-4.1 mini or o3. `textquests` counts a refusal as an unparseable
 reply, as upstream does, so it uses up `max_retries` and the game is reported under
-`parse_failure`.
+`parse_failure`. `textquests_verified` counts refusals separately: it resends the turn, and
+ends the game at the tenth refusal of the same turn, reported under `provider_refusal`. Most
+refusals clear on the first resend; the cap is there because OpenAI warns that repeated
+flagged requests can lead to restrictions on the account. The `textquests_verified` system
+prompt also opens with a sentence saying the conversation is a playthrough of published
+interactive fiction: in replays of two refused histories, the sentence took refusals from
+12 of 24 to 1 of 24.
 
 ## Notes on the runs
 

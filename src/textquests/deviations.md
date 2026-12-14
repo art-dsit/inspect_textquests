@@ -16,11 +16,15 @@ checked against upstream's.
    history up to `max_retries` times (by default 3 with tags and 10 with JSON, as in the
    two upstream harnesses), then the game is abandoned.
 3. Before every action the state is checkpointed, so `restore N` rewinds to the state the
-   game was in when step `N` was shown. Any action containing `restart` restarts the game.
+   game was in when step `N` was shown. Any action containing `restart` restarts the game
+   (in `textquests_verified`, only the `restart` command).
    After a death the observation carries an extra prompt reminding the model of both.
 4. The episode ends at 100% progress, at the max score, or after `max_steps` actions. It
    also ends, scored on what it reached, when the history no longer fits the model's
    context window (the `context_limit` metric).
+
+[verified.md](verified.md#what-the-task-changes) lists what `textquests_verified` does
+differently, including when its episode ends.
 
 ## Where it deviates
 

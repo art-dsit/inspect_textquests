@@ -66,6 +66,17 @@ def test_walkthrough_matches_upstream(data_dir: Path, game: str) -> None:
 
 
 @pytest.mark.dataset_download
+def test_verified_checkpoint_text_split_by_a_marker_still_counts(
+    data_dir: Path,
+) -> None:
+    # Suspect prints an annotation marker inside its 35% checkpoint string
+    env = TextQuestsEnv(data_dir / "suspect", verified=True)
+    env.reset()
+    seen = {env.step(action).progress for action in load_walkthrough("suspect")}
+    assert 35 in seen
+
+
+@pytest.mark.dataset_download
 @pytest.mark.parametrize("game", sorted(BROKEN_WALKTHROUGHS))
 def test_fixed_walkthrough_finishes(data_dir: Path, game: str) -> None:
     env = TextQuestsEnv(data_dir / game)

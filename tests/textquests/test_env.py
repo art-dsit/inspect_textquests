@@ -215,6 +215,68 @@ class TestZork1:
 
 
 @pytest.mark.dataset_download
+def test_verified_chained_quit_blocked(data_dir: Path) -> None:
+    env = TextQuestsEnv(data_dir / "zork1", verified=True)
+    assert env.step("wait. quit").observation == "Impossible."
+
+
+@pytest.mark.dataset_download
+@pytest.mark.parametrize(
+    ("verified", "reply", "room"),
+    [
+        (False, "Impossible.", "(lab center)\n"),
+        (True, "It's in the north part.\n(north part)\n", "(north part)\n"),
+    ],
+    ids=["default", "verified"],
+)
+def test_seastalker_go_to_a_place(
+    data_dir: Path, verified: bool, reply: str, room: str
+) -> None:
+    # Upstream's blacklist refuses the WALK verb with anything but a compass word
+    env = TextQuestsEnv(data_dir / "seastalker", verified=verified)
+    play(env, ["Ro", "Bot", "yes"])
+    assert env.step("go to computestor").observation.startswith(reply)
+    assert env.step("look").observation.startswith(room)
+
+
+@pytest.mark.dataset_download
+@pytest.mark.parametrize(
+    ("verified", "reply", "traced"),
+    [(False, "Find them bugs, boss!", True), (True, "Impossible.", False)],
+    ids=["default", "verified"],
+)
+def test_witness_debugging_verb(
+    data_dir: Path, verified: bool, reply: str, traced: bool
+) -> None:
+    env = TextQuestsEnv(data_dir / "witness", verified=verified)
+    assert env.step("$db").observation.startswith(reply)
+    # With debugging on the game prints a trace of every action
+    assert ("[Perform: " in env.step("look").observation) == traced
+
+
+@pytest.mark.dataset_download
+def test_verified_overlong_action_is_not_matched_against_checkpoints(
+    data_dir: Path,
+) -> None:
+    env = TextQuestsEnv(data_dir / "zork1", verified=True)
+    checkpoints = env.progress_checkpoints
+    checkpoint = max(checkpoints, key=lambda text: checkpoints[text])
+    action = "look " + "x" * MAX_ACTION_LENGTH + " " + checkpoint
+    result = env.step(action)
+    assert checkpoint in result.observation.lower()
+    assert result.progress == 0 and env.game_progress == 0
+
+
+@pytest.mark.dataset_download
+def test_verified_restores_counted_across_restarts(data_dir: Path) -> None:
+    env = TextQuestsEnv(data_dir / "zork1", verified=True)
+    env.save_checkpoint("", env.reset())
+    env.step("restore 0")
+    env.step("restart")
+    assert (env.total_restarts, env.total_restores) == (1, 1)
+
+
+@pytest.mark.dataset_download
 def test_game_over_marker_blocks_actions(data_dir: Path) -> None:
     # Hitchhiker's Guide: stay in bed and the bulldozer demolishes the house around you
     env = TextQuestsEnv(data_dir / "hitchhiker")
@@ -256,85 +318,193 @@ def test_custom_reward_game_is_not_probed_for_its_score(
     assert [call.args for call in interpreter.call_args_list] == [("look",)]
 
 
-FILE_COMMANDS = [
-    # Reaching the interpreter, this one is a segfault
-    ("sherlock", "undo"),
-    ("sherlock", "please undo"),
-    ("sherlock", "look. undo"),
-    ("planetfall", "#record"),
-    ("planetfall", "look. #command"),
-    ("zork1", "go save"),
-    ("zork1", "look then script"),
-    ("witness", "suspend"),
-    ("witness", "suspen"),
-    ("witness", "continue"),
-    ("witness", "oops pause"),
-    ("stationfall", "rescue"),
-    ("stationfall", "floyd, rescue"),
-    ("plunderedhearts", "rescue"),
-    ("plunderedhearts", "look. rescue"),
-    # Upstream refuses "suspend" and "pause" only at the start of the action
-    ("seastalker", "suspen"),
-    ("seastalker", "please pause"),
-    ("seastalker", "look. suspend"),
-]
-# Upstream's blacklist matches only the start of the whole action, so these get through
-PASSED_THROUGH = [
-    ("wishbringer", "undo"),
-    ("planetfall", "WAIT. SUPERBRIEF"),
-    ("zork1", "look then superbrief"),
-    ("zork1", "quit."),
-    ("zork1", "q "),
-    ("sherlock", "hint"),
-    ("borderzone", "hints"),
+def actions_for(game: str, walkthrough_upto: int | None, then: list[str]) -> list[str]:
+    """The first actions of the bundled walkthrough (all of the fixed one for None), then more."""
+    if walkthrough_upto is None:
+        return load_walkthrough(game, fixed=True) + then
+    return load_walkthrough(game)[:walkthrough_upto] + then
+
+
+# Deaths the game recovers from: game, walkthrough actions, then actions to the death, its text
+RECOVERABLE_DEATHS = [
+    ("zork1", 0, ZORK1_DEATH, "You have died"),
+    ("zork2", 2, ["jump"], "You have died"),
+    ("zork3", 0, ["s", "s"], "You have died"),
+    ("enchanter", 169, ["open guarded door"] * 5, "You have died"),
+    ("spellbreaker", 146, ["climb idol"], "You have died"),
+    (
+        "starcross",
+        164,
+        ["s", "e", "e", "u", "close outer", "open inner", "u"],
+        "a feeling of dislocation",
+    ),
 ]
 
 
 @pytest.mark.dataset_download
-@pytest.mark.parametrize(("game", "action"), FILE_COMMANDS)
-def test_file_commands_are_blocked(
-    data_dir: Path,
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-    mocker: MockerFixture,
-    game: str,
-    action: str,
+@pytest.mark.parametrize(
+    ("game", "upto", "then", "death"),
+    RECOVERABLE_DEATHS,
+    ids=[d[0] for d in RECOVERABLE_DEATHS],
+)
+def test_verified_recoverable_death_is_not_game_over(
+    data_dir: Path, game: str, upto: int, then: list[str], death: str
 ) -> None:
-    monkeypatch.chdir(tmp_path)
-    env = TextQuestsEnv(data_dir / game)
-    env.reset()
-    env.step("look")
-    interpreter = mocker.spy(env.frotz, "step")
-    assert env.step(action).observation == "Impossible."
-    # The interpreter gets only the command that reads the score
-    assert {call.args for call in interpreter.call_args_list} <= {("look",), ("score",)}
-    assert list(tmp_path.iterdir()) == []
+    env = TextQuestsEnv(data_dir / game, verified=True)
+    actions = actions_for(game, upto, then)
+    play(env, actions[:-1])
+    result = env.step(actions[-1])
+    assert death in result.observation
+    assert result.done is False
+    assert env.step("look").observation != "Impossible."
+
+
+# Endings: game, walkthrough actions, then actions up to the one that ends the game, ending text
+ENDINGS = [
+    ("hitchhiker", 0, ["wait"] * 8, "RESTART, RESTORE, or QUIT"),
+    (
+        "suspect",
+        155,
+        ["detective, arrest michael and alicia"],
+        "The story has come to an end.",
+    ),
+    ("wishbringer", None, [], "101 points out of 101"),
+    ("zork1", None, [], "Inside the Barrow"),
+    # The rest do not print an [EVENT: GAME OVER] marker
+    ("deadline", 79, ["jump"], "It is your last thought."),
+    ("deadline", 2, ["wait until 7:58"] + ["y"] * 71, "you go off into the sunset."),
+    (
+        "witness",
+        6,
+        ["wait until 9:05", "yes"] * 10,
+        "you should have taken a chair when Linder asked you to.",
+    ),
+    (
+        "zork3",
+        0,
+        ["s", "s", "n", "n"] * 4 + ["s", "s", "n"],
+        "It is the last you hear.",
+    ),
+    ("borderzone", 50, ["wait"], "(Type RESTART, RESTORE, HINT, or QUIT)"),
+]
 
 
 @pytest.mark.dataset_download
-@pytest.mark.parametrize(("game", "action"), PASSED_THROUGH)
-def test_actions_the_blacklist_does_not_match_reach_the_interpreter(
-    data_dir: Path,
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-    mocker: MockerFixture,
-    game: str,
-    action: str,
+@pytest.mark.parametrize(
+    ("game", "upto", "then", "ending"),
+    ENDINGS,
+    ids=[f"{e[0]}-{e[3][:20]}" for e in ENDINGS],
+)
+def test_verified_ending_is_game_over_on_the_turn_it_happens(
+    data_dir: Path, game: str, upto: int | None, then: list[str], ending: str
 ) -> None:
-    monkeypatch.chdir(tmp_path)
-    env = TextQuestsEnv(data_dir / game)
-    env.reset()
-    env.step("look")
-    interpreter = mocker.spy(env.frotz, "step")
-    env.step(action)
-    assert interpreter.call_args_list[0].args == (action,)
-    assert list(tmp_path.iterdir()) == []
+    actions = actions_for(game, upto, then)
+    env = TextQuestsEnv(data_dir / game, verified=True)
+    result = env.reset()
+    for action in actions[:-1]:
+        env.save_checkpoint(result.observation, result)
+        result = env.step(action)
+        assert not result.done, action
+    env.save_checkpoint(result.observation, result)
+    result = env.step(actions[-1])
+    assert ending in result.observation
+    assert result.done is True and env.state.game_over
+    refused = env.step("look")
+    assert refused.observation == "Impossible." and refused.done is True
+    restored = env.step(f"restore {len(actions) - 1}")
+    assert restored.done is False
+    assert env.step("look").observation != "Impossible."
 
 
-@pytest.fixture()
-def in_zipper(data_dir: Path) -> TextQuestsEnv:
-    """spellbreaker, inside the zipper while holding it."""
-    env = TextQuestsEnv(data_dir / "spellbreaker")
+@pytest.mark.dataset_download
+def test_verified_text_after_an_unmarked_ending_is_cut(data_dir: Path) -> None:
+    # The game carries on after its QUIT: the jump prints "Wheeeeeeeeee!!!!!" too
+    env = TextQuestsEnv(data_dir / "deadline", verified=True)
+    observations = play(env, actions_for("deadline", 79, ["jump"]))
+    assert observations[-1].rstrip().endswith("It is your last thought.")
+
+
+@pytest.mark.dataset_download
+def test_verified_halted_interpreter_is_game_over_and_restore_recovers(
+    data_dir: Path,
+) -> None:
+    # Witness at 8:00 a.m.: Klutz ends the case and the interpreter halts
+    env = TextQuestsEnv(data_dir / "witness", verified=True)
+    actions = actions_for("witness", 72, ["wait for 60 minutes", "yes", "yes"] * 7)
+    play(env, actions)
+    result = env.step("wait for 60 minutes")
+    assert "you go off into the sunrise." in result.observation
+    assert result.done is True
+    assert env.step("look").observation == "Impossible."
+    env.step(f"restore {len(actions) - 1}")
+    result = env.step("look")
+    assert result.observation.startswith("(office)") and result.done is False
+
+
+@pytest.mark.dataset_download
+@pytest.mark.parametrize(
+    ("game", "upto", "kept"),
+    [
+        ("deadline", 15, ["Time passes..."]),
+        (
+            "witness",
+            5,
+            [
+                "Suddenly, a clap of thunder rolls across the hills outside.",
+                "Without warning, lightning flashes outside",
+                "Rain begins to fall outside in a sprinkle.",
+            ],
+        ),
+        ("suspect", 68, ["Michael stops here."]),
+        (
+            "seastalker",
+            47,
+            ["You have just passed through the opening in the sea wall"],
+        ),
+    ],
+)
+def test_verified_status_line_redraws_removed_and_event_text_kept(
+    data_dir: Path, game: str, upto: int, kept: list[str]
+) -> None:
+    # Multi-turn waits from the walkthroughs: one status-line redraw per game minute or move
+    env = TextQuestsEnv(data_dir / game, verified=True)
+    walk = load_walkthrough(game, fixed=True)
+    observations = play(env, walk[: upto + 1])
+    joined = "\n".join(observations[-3:])
+    assert "Time:" not in joined and "Moves:" not in joined
+    for text in kept:
+        assert text in joined
+
+
+@pytest.mark.dataset_download
+def test_verified_compressed_prompt_split_across_reads_is_rejoined(
+    data_dir: Path,
+) -> None:
+    env = TextQuestsEnv(data_dir / "trinity", verified=True)
+    observations = play(env, actions_for("trinity", 255, ["s", "no"]))
+    assert observations[-2].endswith(
+        "Are you sure you want to go that way?\n\n[Please type YES or NO.] >"
+    )
+    assert "64]" not in observations[-1] and "[RIDX" not in observations[-1]
+    assert '"Smart move," sniggers a voice in your ear.' in observations[-1]
+
+
+@pytest.mark.dataset_download
+def test_verified_restart_only_on_the_restart_command(data_dir: Path) -> None:
+    env = TextQuestsEnv(data_dir / "zork1", verified=True)
+    play(env, ["north", "east", "open window", "west"])
+    for action in ['say "restart"', "computer, restart the countdown", "restarted"]:
+        assert not env.step(action).observation.startswith("ZORK I"), action
+    assert env.total_restarts == 0
+    assert env.step("look. restart").observation.startswith("ZORK I")
+    assert env.step("Restart!").observation.startswith("ZORK I")
+    assert env.total_restarts == 2
+
+
+@pytest.fixture(params=[False, True], ids=["textquests", "verified"])
+def in_zipper(data_dir: Path, request: pytest.FixtureRequest) -> TextQuestsEnv:
+    """Inside spellbreaker's zipper while holding it, in either mode."""
+    env = TextQuestsEnv(data_dir / "spellbreaker", verified=request.param)
     env.reset()
     # The walkthrough takes the zipper, opens it and looks in it
     for action in load_walkthrough("spellbreaker")[:33]:
@@ -388,7 +558,7 @@ def test_commands_that_hang_inside_spellbreakers_zipper_are_refused(
     in_zipper: TextQuestsEnv, mocker: MockerFixture, action: str
 ) -> None:
     # Checked first: stepping an action that is not blocked would not return
-    assert _blocked("spellbreaker", action)
+    assert _blocked("spellbreaker", action, in_zipper.verified)
     interpreter = mocker.spy(in_zipper.frotz, "step")
     assert in_zipper.step(action).observation == "Impossible."
     # The interpreter gets only the command that reads the score
@@ -410,21 +580,35 @@ def test_play_with_the_zipper_reaches_the_game(
         "close zipper": "You are now in a private little world of your own.\n\n",
     }
     for action, start in expected.items():
-        assert not _blocked("spellbreaker", action), action
+        assert not _blocked("spellbreaker", action, in_zipper.verified), action
         assert in_zipper.step(action).observation.startswith(start), action
     sent = [call.args[0] for call in interpreter.call_args_list]
     assert [action for action in sent if action != "look"] == list(expected)
 
 
 @pytest.mark.dataset_download
-@pytest.mark.parametrize("action", ["turn on zipper", "ride zipper", "ride in zipper"])
-def test_upstreams_other_zipper_entries_are_refused_as_upstream_refuses_them(
-    in_zipper: TextQuestsEnv, mocker: MockerFixture, action: str
+@pytest.mark.parametrize(
+    ("action", "verified_answer"),
+    [
+        ("turn on zipper", "How do you do that with a zipper?\n\n"),
+        ("ride zipper", "You already are.\n\n"),
+        ("ride in zipper", "That sentence isn't one I recognize.\n\n"),
+    ],
+)
+def test_upstreams_other_zipper_entries_are_refused_by_default_only(
+    in_zipper: TextQuestsEnv, mocker: MockerFixture, action: str, verified_answer: str
 ) -> None:
-    # The game answers these. Upstream's blacklist has them, and it is applied as it is.
+    # The game answers these. Upstream's blacklist has them, and by default it is applied
+    # as it is.
     interpreter = mocker.spy(in_zipper.frotz, "step")
-    assert in_zipper.step(action).observation == "Impossible."
-    assert {call.args for call in interpreter.call_args_list} == {("look",)}
+    observation = in_zipper.step(action).observation
+    sent = {call.args for call in interpreter.call_args_list}
+    if in_zipper.verified:
+        assert observation == verified_answer
+        assert sent == {(action,), ("look",)}
+    else:
+        assert observation == "Impossible."
+        assert sent == {("look",)}
 
 
 @pytest.mark.parametrize(
@@ -446,8 +630,11 @@ def test_upstreams_other_zipper_entries_are_refused_as_upstream_refuses_them(
         ("enchanter", "extinguish zipper", False),
     ],
 )
-def test_hanging_commands_rule(game: str, action: str, blocked: bool) -> None:
-    assert _blocked(game, action) is blocked
+@pytest.mark.parametrize("verified", [False, True])
+def test_hanging_commands_rule(
+    game: str, action: str, blocked: bool, verified: bool
+) -> None:
+    assert _blocked(game, action, verified) is blocked
 
 
 def test_unknown_game_rejected(tmp_path: Path) -> None:

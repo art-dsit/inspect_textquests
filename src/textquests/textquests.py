@@ -102,6 +102,55 @@ def textquests(
     )
 
 
+# With the tag format GPT-5 loses games to replies that are only the word "analysis"
+VERIFIED_OUTPUT_FORMAT: OutputFormat = "json"
+# The provider's prompt filter and malformed replies come in runs of several
+VERIFIED_MAX_RETRIES = 10
+
+
+# Left out: sherlock needs tide times from its package newspaper, which the data does not have
+VERIFIED_GAMES = [game for game in GAMES if game != "sherlock"]
+
+
+@task
+def textquests_verified(games: str | list[str] | None = None) -> Task:
+    """TextQuests Verified: the benchmark with corrected progress scoring.
+
+    The prompts and 500-step budget of `textquests` with the settings fixed (JSON replies,
+    10 retries), played in the corrected environment (see `TextQuestsEnv`) on 24 of the 25
+    games. The system prompt opens with a note that the game is fiction, and five games
+    show the model scans from the game's package with the first turn. Sherlock is left out: it cannot be finished without the tide times in its package
+    newspaper, which the data does not have. The headline metric is `verified_progress`: the
+    share of each game's audited checkpoints reached, in any order (see
+    textquests/verified.py). An episode finishes when the game ends after its verified 100%
+    checkpoint. Scores are not comparable with the paper's or the leaderboard's.
+
+    Args:
+        games: Game name or list of game names to run. None runs all 24.
+    """
+    selected = VERIFIED_GAMES if games is None else games
+    excluded = {"sherlock"} & (
+        {selected} if isinstance(selected, str) else set(selected)
+    )
+    if excluded:
+        raise ValueError(
+            "sherlock is not part of TextQuests Verified: seven of its twelve checkpoints "
+            "need the tide times in its package newspaper, which the data does not have. "
+            "The textquests task plays it."
+        )
+    return Task(
+        dataset=games_dataset(selected),
+        solver=textquests_solver(
+            output_format=VERIFIED_OUTPUT_FORMAT,
+            max_retries=VERIFIED_MAX_RETRIES,
+            verified=True,
+        ),
+        scorer=textquests_scorer(),
+        version=EVAL_VERSION,
+        metadata={"output_format": VERIFIED_OUTPUT_FORMAT},
+    )
+
+
 @task
 def textquests_walkthrough(
     games: str | list[str] | None = None,

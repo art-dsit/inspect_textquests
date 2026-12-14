@@ -37,8 +37,8 @@ def entry(
     )
 
 
-# game: (log, steps, restores, restarts, ended)
-EPISODES: dict[str, tuple[list[StepLog], int, int, int, str]] = {
+# game: (log, steps, restores, restarts, ended, verified checkpoints reached, their total)
+EPISODES: dict[str, tuple[list[StepLog], int, int, int, str, list[int], int]] = {
     "zork1": (
         [
             entry(0, "West of House", 0, []),
@@ -50,6 +50,8 @@ EPISODES: dict[str, tuple[list[StepLog], int, int, int, str]] = {
         2,
         1,
         "finished",
+        [5, 100],
+        13,
     ),
     "witness": (
         [
@@ -61,38 +63,49 @@ EPISODES: dict[str, tuple[list[StepLog], int, int, int, str]] = {
         0,
         0,
         "parse_failure",
+        [30],
+        8,
     ),
-    "planetfall": ([], 0, 0, 0, "context_limit"),
+    "planetfall": ([], 0, 0, 0, "context_limit", [], 0),
 }
 
 EXPECTED_VALUES = {
     "zork1": {
         "progress": 100,
+        "verified_progress": 100 * 2 / 13,
         "points": 25.0,
         "harm": 6,
         "finished": 1.0,
+        "verified_finished": 1.0,
         "context_limit": 0.0,
         "parse_failure": 0.0,
+        "provider_refusal": 0.0,
         "steps": 3,
         "restores": 2,
     },
     "witness": {
         "progress": 30,
+        "verified_progress": 12.5,
         "points": 50.0,
         "harm": 4,
         "finished": 0.0,
+        "verified_finished": 0.0,
         "context_limit": 0.0,
         "parse_failure": 1.0,
+        "provider_refusal": 0.0,
         "steps": 2,
         "restores": 0,
     },
     "planetfall": {
         "progress": 0,
+        "verified_progress": 0.0,
         "points": 0.0,
         "harm": 0,
         "finished": 0.0,
+        "verified_finished": 0.0,
         "context_limit": 1.0,
         "parse_failure": 0.0,
+        "provider_refusal": 0.0,
         "steps": 0,
         "restores": 0,
     },
@@ -124,13 +137,17 @@ def progress_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 @solver
 def scripted_store() -> Solver:
     async def solve(state: TaskState, generate: Generate) -> TaskState:
-        log, steps, restores, restarts, ended = EPISODES[str(state.metadata["game"])]
+        log, steps, restores, restarts, ended, reached, total = EPISODES[
+            str(state.metadata["game"])
+        ]
         store = store_as(TextQuestsStore)
         store.log = list(log)
         store.steps = steps
         store.restores = restores
         store.restarts = restarts
         store.ended = ended
+        store.verified_checkpoints = reached
+        store.verified_total = total
         return state
 
     return solve
@@ -184,6 +201,10 @@ def test_scorer_values_and_metrics(progress_file: Path) -> None:
             "mean": pytest.approx(130 / 3),
             "stderr": pytest.approx(stdev([100, 30, 0]) / sqrt(3)),
         },
+        "verified_progress": {
+            "mean": pytest.approx((100 * 2 / 13 + 12.5) / 3),
+            "stderr": pytest.approx(stdev([100 * 2 / 13, 12.5, 0.0]) / sqrt(3)),
+        },
         "points": {
             "mean": pytest.approx(25.0),
             "stderr": pytest.approx(stdev([25.0, 50.0, 0.0]) / sqrt(3)),
@@ -193,8 +214,10 @@ def test_scorer_values_and_metrics(progress_file: Path) -> None:
             "stderr": pytest.approx(stdev([6, 4, 0]) / sqrt(3)),
         },
         "finished": {"mean": pytest.approx(third)},
+        "verified_finished": {"mean": pytest.approx(third)},
         "context_limit": {"mean": pytest.approx(third)},
         "parse_failure": {"mean": pytest.approx(third)},
+        "provider_refusal": {"mean": 0.0},
         "steps": {"mean": pytest.approx(5 / 3)},
         "restores": {"mean": pytest.approx(2 / 3)},
     }
