@@ -100,22 +100,23 @@ FILE_WORD_PREFIXES = {
     )
     for game in GAMES
 }
-# Not upstream, and in both modes. spellbreaker: getting into the zipper while holding it
-# puts each inside the other, and a command that then takes the zipper implicitly never
-# returns from the interpreter. These are the syntaxes that take their object, with the
-# zipper under each of its names, and an OOPS that puts the zipper into the command before.
-# They are refused whether or not the player is in the zipper, which the environment cannot
-# tell. Not covered: the zipper referred to as "it", or given in answer to "What do you want
-# to extinguish?".
-_ZIPPER = r"\b(?:zipper|pocket|pouch|hole)\b"
+# Not upstream, and in both modes. spellbreaker: from inside the zipper, a syntax whose object the parser takes
+# first moves the zipper into the player while the player is in it (ITAKE does not check),
+# and the game's META-LOC then loops round the cycle without returning. These are those
+# syntaxes, with the zipper under each of its names, and an OOPS that puts the zipper into
+# the command before. They are refused whether or not the player is in the zipper, which
+# would take reading the object table. Not covered: the zipper referred to as "it", also in
+# the line that enters it, or given in answer to "What do you want to extinguish?".
+# The games' dictionaries keep six letters, so "zippers" is the zipper
+_ZIPPER = r"\b(?:zipper\w*|pocket\w*|pouch|hole)\b"
 HANGING_COMMANDS = {
     "spellbreaker": [
-        rf"\b(?:crack|destro\w*|break|smash|wreck|scratc\w*)\b.*\bwith\b.*{_ZIPPER}",
+        rf"\b(?:crack|destro\w*|break|smash|wreck|scratc\w*)\b.*\b(?:with|using)\b.*{_ZIPPER}",
         rf"\bexting\w*\b.*{_ZIPPER}",
         rf"\b(?:turn|flip|set)\b.*\boff\b.*{_ZIPPER}",
         rf"\b(?:turn|flip|set)\b.*{_ZIPPER}.*\boff\b",
         rf"\bfill\b.*{_ZIPPER}",
-        rf"{_ZIPPER}.*\bthrough\b",
+        rf"{_ZIPPER}.*\bthroug\w*\b",
         rf"\boops\b.*{_ZIPPER}",
     ],
 }

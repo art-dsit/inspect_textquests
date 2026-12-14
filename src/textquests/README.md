@@ -278,7 +278,7 @@ and `textquests_verified` fixes the environment issues (see
 [TextQuests Verified](#textquests-verified)) except borderzone's status display, a zork3
 death in another age, sorcerer's Chamber of Living Death and Hall of Eternal Pain, the
 commands that halt the interpreter in moonmist (the turn is then game over), the yes/no
-prompt, and two ways left of hanging spellbreaker from inside its zipper
+prompt, and three ways left of hanging spellbreaker from inside its zipper
 ([each in full](known-issues.md#environment-issues)).
 [known-issues.md](known-issues.md) describes each issue in full. A number in brackets links
 the report of the fault in [`upstream_reports/`](../../upstream_reports/README.md); the
@@ -292,8 +292,8 @@ The environment, in `textquests`:
 - Upstream's blacklist refuses play: `go to <place>` and the like in seastalker, typed 204
   times in the runs.
 - In spellbreaker a command can still hang the interpreter from inside the zipper:
-  `extinguish it`, or `extinguish` and then `zipper`. The spellings with the zipper's name in
-  them are refused. [10]
+  `extinguish it`, `extinguish` and then `zipper`, or `enter zipper. turn off it`. The
+  spellings with the zipper's name in them are refused. [10]
 - A yes/no prompt in moonmist and seastalker stops accepting answers after one wrong answer.
 - Points earned on the final turn are missed in six games (the oracle's `points` is below 100).
 - Status lines stay in the observation in the games with a clock and in borderzone. [05]

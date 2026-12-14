@@ -537,6 +537,13 @@ HANGING_IN_ZIPPER = [
     "wreck knife with hole",
     "scratch knife with zipper",
     "look at zipper through cube",
+    # "using" is a synonym of "with", and the dictionary keeps six letters of a word
+    "break knife using zipper",
+    "smash knife using pouch",
+    "extinguish zippers",
+    "turn zippers off",
+    "fill pockets",
+    "look at zipper throug cube",
     "oops zipper",
     "EXTINGUISH ZIPPER",
     "please extinguish zipper",

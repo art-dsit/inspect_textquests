@@ -25,15 +25,17 @@ except:
 - **A yes/no prompt in moonmist and seastalker stops accepting answers** after one wrong
   answer of 19 or 24 characters, as in `textquests`.
 - **spellbreaker can still hang from inside the zipper** in both tasks, and the eval with
-  it. `enter zipper` while holding the zipper puts each inside the other, and a command that
-  then takes the zipper implicitly never returns. Both tasks refuse the spellings that have
-  one of the zipper's names in them ([deviations.md](deviations.md#for-safety)); upstream's
-  blacklist refuses `turn off zipper` and `break … with zipper` only. They are refused
-  wherever the player is, so `fill zipper with water` is refused outside the zipper too,
-  where the game would answer "Huh?". Two routes remain, because the action's text does not
-  have the zipper in it: the zipper referred to as `it` (`examine zipper`, then
-  `extinguish it`), and `extinguish` followed by `zipper` in answer to "What do you want to
-  extinguish?". The runs did not hang.
+  it. From inside the zipper, a command that makes the parser take the zipper first moves
+  it into the player's inventory while the player is still in it, and the game's `META-LOC`
+  routine loops round the two objects without end; the fault is in Infocom's original
+  release 87. Both tasks refuse the spellings that have one of the zipper's names in them
+  ([deviations.md](deviations.md#for-safety)); upstream's blacklist refuses
+  `turn off zipper` and `break … with zipper` only. They are refused wherever the player
+  is, so `fill zipper with water` is refused outside the zipper too, where the game would
+  answer "Huh?". Three routes remain, because the command that takes the zipper does not
+  have one of its names in it: the zipper referred to as `it` (`examine zipper`, then
+  `extinguish it`), `extinguish` followed by `zipper` in answer to "What do you want to
+  extinguish?", and `enter zipper. turn off it` in one line. The runs did not hang.
   [[10](../../upstream_reports/10-spellbreaker-zipper-hang.md)]
 - **A session, mode or hint command in a spelling that was not tried could reach the game.**
   The task refuses every spelling found by giving about 130 forms of each command to each
