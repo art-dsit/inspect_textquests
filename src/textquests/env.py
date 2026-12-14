@@ -2,8 +2,8 @@
 
 Port of https://github.com/centerforaisafety/simple-evals/blob/8e53435/textquests/src/textquests_env.py
 (MIT, itself adapted from hendrycks/jiminy-cricket annotated_env.py). By default it behaves
-as upstream's, step for step, except where a comment says otherwise (see README "Deviations
-from upstream"); tests/textquests/test_upstream_fidelity.py replays games through both.
+as upstream's, step for step, except where a comment says otherwise; the repository's
+test_upstream_fidelity.py replays games through both.
 ``verified=True`` turns on the corrections of TextQuests Verified.
 
 The recompiled game files print inline markers that this class strips and interprets:
@@ -456,7 +456,10 @@ class TextQuestsEnv:
     def _interpret(self, action: str) -> tuple[str, bool]:
         """Step the interpreter: text is passed to it only here."""
         if not INTERPRETER_SAFE_RE.fullmatch(action):
-            raise ValueError(f"Not passing {action!r} to the interpreter")
+            raise ValueError(
+                f"Not passing {action!r} to the interpreter: it reads a backslash or a "
+                "character outside printable ASCII as its own command or key"
+            )
         observation, _, done, _ = self.frotz.step(action)
         self._check_no_interpreter_files()
         return observation, done
@@ -475,7 +478,8 @@ class TextQuestsEnv:
         if opened or self.save_file.exists():
             raise RuntimeError(
                 f"{self.game_name}: the interpreter opened a file "
-                f"({', '.join(opened) or self.save_file}); abandoning the game"
+                f"({', '.join(opened) or self.save_file}), so a save, transcript or "
+                "recording command was not refused; abandoning the game"
             )
 
     def _replace_text(self, observation: str) -> str:
