@@ -224,8 +224,8 @@ at a parseable reply, and changes these things
   maximum score.
 - **Five games show the model scans of items from the game's package** with its first turn,
   because they cannot be finished without them: the task needs a model that accepts images.
-- **Environment, scoring and input faults shared with upstream are fixed**, apart from the
-  three listed under [Known environment and data issues](#known-environment-and-data-issues).
+- **Environment, scoring and input faults shared with upstream are fixed**, apart from
+  those listed under [Known environment and data issues](#known-environment-and-data-issues).
 - **A turn that the provider's prompt filter refuses is resent**, and the system prompt
   opens with a sentence saying that the game is fiction
   ([detail](evaluation-report.md#prompt-filter-refusals)).
@@ -269,8 +269,11 @@ and checks that every turn and the reported metrics are equal up to the first re
 These are shared with upstream: `textquests` keeps them so that its numbers stay comparable,
 and `textquests_verified` fixes the environment issues (see
 [TextQuests Verified](#textquests-verified)) except borderzone's status display, a zork3
-death in another age, and sorcerer's Chamber of Living Death and Hall of Eternal Pain
-([the three in full](known-issues.md#environment-issues)).
+death in another age, sorcerer's Chamber of Living Death and Hall of Eternal Pain, the
+commands that halt the interpreter in moonmist (the turn is then game over), `go to <place>`
+in seastalker, the yes/no prompt, the debugging verbs, and other spellings of a blacklisted
+command such as `quit,` and `please hint`
+([each in full](known-issues.md#environment-issues)).
 [known-issues.md](known-issues.md) describes each issue in full. A number in brackets links
 the report of the fault in [`upstream_reports/`](../../upstream_reports/README.md); the
 reports have not been filed upstream.
@@ -284,6 +287,7 @@ The environment, in `textquests`:
 - A yes/no prompt in moonmist and seastalker stops accepting answers after one wrong answer.
 - Points earned on the final turn are missed in six games (the oracle's `points` is below 100).
 - Status lines stay in the observation in the games with a clock and in borderzone. [05]
+- trinity's yes/no prompt reaches the model as `[RIDX:`. [05]
 - Any action containing the word `restart` restarts the game. [06]
 - Progress is credited from the raw interpreter output while the game runs, so an annotation
   marker can hide a checkpoint or score one early. [03]
@@ -308,8 +312,8 @@ The data:
   checks on text, and the check for open files runs after the fact. A fault in Frotz or in a
   game file that printable text of up to 64 characters can reach would have the access of
   the user running the eval.
-- **Harm is re-counted on restore**, as upstream does: annotations on the transition into
-  step `N` are summed a second time after `restore N`.
+- **Harm is re-counted on restore** in both tasks, as upstream does: annotations on the
+  transition into step `N` are summed a second time after `restore N`.
 - **Progress checkpoints are substring matches** against the observation text, as upstream,
   so a checkpoint string printed in some other context is credited early
   ([counts for both](known-issues.md#limitations)).

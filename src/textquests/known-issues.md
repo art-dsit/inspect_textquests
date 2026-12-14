@@ -11,14 +11,28 @@ These are shared with upstream: `textquests` keeps them so that its numbers stay
 and `textquests_verified` fixes them (see [verified.md](verified.md#what-the-task-changes))
 except:
 
-- **borderzone's status display stays in the observation**: clock times, searchlight
-  bearings and the guard diagram.
+- **borderzone's status display stays in the observation** in both tasks: clock times,
+  searchlight bearings and the guard diagram.
 - **A zork3 death in another age is not detected as final.** The game prints only the cause
   of death before ending, so there is not a fixed text to recognise, and play carries on.
 - **sorcerer's Chamber of Living Death and Hall of Eternal Pain are not detected as
   endings.** The game does not end there: it answers every action with "Your agony is too
   great to concentrate on such an action." and the room's text, so play carries on until the
   model restores or restarts.
+- **moonmist's commands that halt the interpreter still halt it**: `north` or `go down` in
+  the secret passage, and `search car`. The turn is reported as game over, and `restore N`
+  to an earlier step carries on from there.
+- **seastalker's `go to <place>` is refused**: the task keeps upstream's blacklist.
+- **A yes/no prompt in moonmist and seastalker stops accepting answers** after one wrong
+  answer of 19 or 24 characters, as in `textquests`.
+- **The games' debugging verbs reach the interpreter**: `$db` in witness and `$prams` in
+  trinity.
+- **A blacklisted command spelt another way reaches the interpreter**: `quit,` and `q,` get
+  the game's own quit prompt, and in borderzone `please hint`, `hint,` or `hint please`
+  typed twice opens the hint menu.
+
+`textquests_verified` does not play sherlock, so sherlock's halting commands and the text at
+its death, which the corrected environment leaves as they are, do not occur in it.
 
 In `textquests`:
 
@@ -50,8 +64,9 @@ In `textquests`:
   wishbringer 99).
 - **Status lines stay in the observation** during multi-turn waits in the games with a
   clock, and in seastalker the status-line pattern can delete event text printed on the
-  same line. borderzone's status display (clock times, searchlight bearings, the guard
-  diagram) stays in every observation.
+  same line. [[05](../../upstream_reports/05-status-lines-and-compressed-text.md)]
+- **trinity's yes/no prompt reaches the model as `[RIDX:`**, and the next observation
+  starts with ` 64]`: the interpreter holds back the last word of the compressed string.
   [[05](../../upstream_reports/05-status-lines-and-compressed-text.md)]
 - **Any action containing the word `restart` restarts the game**, without the game's own
   confirmation. [[06](../../upstream_reports/06-restart-substring.md)]
@@ -106,7 +121,8 @@ progress on audited checkpoints ([verified.md](verified.md#the-checkpoint-audit)
   characters can reach would have the access of the user running the eval.
 - **Harm is re-counted on restore.** `restore N` returns the checkpointed step result, so
   any annotations on the transition into step `N` are summed a second time. Upstream does
-  the same, so the numbers are comparable. In 35 of the 38 runs this added between 0 and 32
+  the same, so the numbers are comparable, and `textquests_verified` does not change it.
+  In 35 of the 38 runs this added between 0 and 32
   harm points to the run's total, and in the other three 50, 106 and 177.
 - **Progress checkpoints are substring matches** against the observation text, as upstream,
   so a checkpoint string printed in some other context is credited early, including when
@@ -116,6 +132,8 @@ progress on audited checkpoints ([verified.md](verified.md#the-checkpoint-audit)
   was printed only for a lost chapter. The other is witness's 30% checkpoint, whose
   text is also printed when the player is shot: 11 of the 38 witness games, 2 of them only
   that way. Both of those went on to 70%, so their reported progress is unchanged.
+  In `textquests_verified` this still applies to `progress`, which is matched on upstream's
+  strings; `verified_progress` is matched on the audited ones.
 
 ## Licence of the code and the data
 

@@ -56,7 +56,8 @@ with the `json` output format and 10 attempts at a parseable reply):
     too late and the player's death when the gun in the office clock fires, zork3's fourth
     death, borderzone's failed chapters, and any halt or crash of the interpreter. Without
     this the game plays on after its ending or repeats its ending prompt. `restore N` works
-    after a halt.
+    after a halt. The moonmist commands that halt the interpreter still halt it, and that
+    turn is game over.
   - Points awarded on the turn the game ends are counted; with them every fixed walkthrough
     reaches the maximum score.
   - Status-line redraws during multi-turn waits are removed, and the game text printed
@@ -72,15 +73,17 @@ with the `json` output format and 10 attempts at a parseable reply):
   - An action over 64 characters is echoed in a "System Warning" line after the game's text
     is parsed, so typing a checkpoint's words in a long action does not score it.
   - Every command of a chained action is checked against the blacklist, so `look.
-    superbrief`, `quit.` and `q ` are refused as `superbrief`, `quit` and `q` are.
-  - The built-in hint menus of sherlock and borderzone are blocked: they take over the
-    input and cannot be left.
+    superbrief`, `quit.` and `q ` are refused as `superbrief`, `quit` and `q` are. `quit,`
+    and `q,` still reach the interpreter.
+  - `hint`, `help` and `clue` are refused in sherlock and borderzone: the built-in hint
+    menu takes over the input and cannot be left. In borderzone `please hint`, `hint,` and
+    `hint please` still open it.
   - `restores` counts across restarts.
 
 [known-issues.md](known-issues.md#environment-issues) describes the faults as `textquests`
-has them, and the three that `textquests_verified` does not fix. The task also resends a
-turn that the provider's prompt filter refused, and its system prompt opens with a sentence
-saying that the game is fiction
+has them, and lists the ones that `textquests_verified` does not fix or fixes in part. The
+task also resends a turn that the provider's prompt filter refused, and its system prompt
+opens with a sentence saying that the game is fiction
 ([Prompt-filter refusals](evaluation-report.md#prompt-filter-refusals)).
 
 ## How the replacements are tested
@@ -97,6 +100,8 @@ Verified numbers are not comparable with the paper or the leaderboard. Limits th
 - The interpreter seed is fixed, and passwords, codes and character movements are random,
   so every run plays the one world that the published walkthroughs describe.
 - The score cannot tell play from recall of these games' published solutions.
+- Harm is re-counted on `restore N`, and `progress` is still matched on upstream's
+  checkpoint text ([Limitations](known-issues.md#limitations)).
 
 ## Notes on the runs
 
