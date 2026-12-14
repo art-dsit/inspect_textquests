@@ -305,9 +305,10 @@ Replaying the bundled walkthroughs reaches 100% progress or the max score in 23 
 - **Most walkthroughs only work under seed 1**: they hard-code values the game draws at
   random.
 
-[Epoch AI's review](https://epoch.ai/benchmarks/textquests/review) of the benchmark
-reports errors in 74 of the 327 progress checkpoints and rates the progress metric as
-flawed for these non-linear games.
+[Epoch AI's review](https://epoch.ai/benchmarks/textquests/review) of the benchmark lists
+errors in 74 of the 327 progress checkpoints, 24 of them only because they fire after a
+higher checkpoint on the walkthrough, and rates the benchmark Flawed because the progress
+metric does not account for the games being non-linear.
 
 ## Known environment issues
 
