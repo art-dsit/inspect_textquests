@@ -195,10 +195,12 @@ def test_result_of_the_last_action_is_not_scored() -> None:
 
 @pytest.mark.dataset_download
 def test_with_clues_and_raw_history() -> None:
-    log = run([turn("look")], max_steps=1, with_clues=True, canonicalize_history=False)
+    raw = "Preamble.\n" + canonical_response("because", "look")
+    reply = ModelOutput.from_content(MOCK_MODEL, raw)
+    log = run([reply], max_steps=1, with_clues=True, canonicalize_history=False)
     messages = first_sample(log).messages
     assert "=====[Invisiclues]=====" in messages[0].text
-    assert messages[2].role == "assistant"
+    assert messages[2].text == raw
 
 
 @pytest.mark.dataset_download
