@@ -68,7 +68,8 @@ FILE_WORDS = ["save", "restore", "script", "unscript"]
 # Per-game verb synonyms of SAVE and RESTORE, from each game's syntax file
 EXTRA_FILE_WORDS = {
     "moonmist": ["resume"],
-    "seastalker": ["resume"],
+    "plunderedhearts": ["rescue"],
+    "seastalker": ["resume", "suspend", "pause"],
     # Not a file word: UNDO here crashes the process. Jericho's restore_undo() reads through
     # a NULL pointer when no undo state has been saved. In wishbringer UNDO is a game verb.
     "sherlock": ["undo"],

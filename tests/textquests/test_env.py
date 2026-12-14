@@ -247,6 +247,12 @@ FILE_COMMANDS = [
     ("witness", "oops pause"),
     ("stationfall", "rescue"),
     ("stationfall", "floyd, rescue"),
+    ("plunderedhearts", "rescue"),
+    ("plunderedhearts", "look. rescue"),
+    # Upstream refuses "suspend" and "pause" only at the start of the action
+    ("seastalker", "suspen"),
+    ("seastalker", "please pause"),
+    ("seastalker", "look. suspend"),
 ]
 # Upstream's blacklist matches only the start of the whole action, so these get through
 PASSED_THROUGH = [
