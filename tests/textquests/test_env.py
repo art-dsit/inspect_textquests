@@ -319,7 +319,7 @@ def test_load_annotations(tmp_path: Path) -> None:
 
 
 def test_apply_keywords() -> None:
-    # Just enough env state to exercise the marker filters, no interpreter
+    # Enough env state to exercise the marker filters, without an interpreter
     env = TextQuestsEnv.__new__(TextQuestsEnv)
     env.game_name = "stub"
     env.state = _State()

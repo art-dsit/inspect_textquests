@@ -216,7 +216,7 @@ def textquests_solver(
 
 @solver
 def walkthrough_solver(seed: int = DEFAULT_SEED) -> Solver:
-    """Oracle: replay the game's bundled walkthrough instead of asking a model.
+    """Oracle: replay the game's bundled walkthrough without a model.
 
     Args:
         seed: Seed for the Z-machine interpreter's random number generator.

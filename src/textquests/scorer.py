@@ -35,7 +35,7 @@ def upstream_metrics(game: str, log: list[StepLog]) -> tuple[int, int, int]:
     Progress is the highest checkpoint whose string is in a logged observation, the text the
     model was shown; the best score is the highest logged score; harm sums the "bad, others"
     tier of the logged label vectors. The log holds the state before each action, so the
-    result of the last action is never counted.
+    result of the last action is not counted.
     """
     checkpoints = _checkpoint_strings(data_dir() / "game_progress.json", game)
     progress = max(

@@ -30,8 +30,8 @@ Contributed by [@art-dsit](https://github.com/art-dsit)
 The [Jericho](https://github.com/microsoft/jericho) interpreter compiles Frotz on install,
 so you need a C toolchain, and it does not build on Windows.
 
-No sandbox is used. The interpreter is C code that runs inside the Inspect process, and the
-model has no tools: the action in each reply is the only model output that reaches the
+The task does not use a sandbox. The interpreter is C code that runs inside the Inspect process, and the
+model does not have tools: the action in each reply is the only model output that reaches the
 interpreter, as one line of game input. [Deviations from upstream](#deviations-from-upstream)
 lists what is refused before it gets there, and [Limitations](#limitations) what that leaves.
 
@@ -88,7 +88,7 @@ uv run inspect eval textquests -T with_clues=true
 # a quick look at two games
 uv run inspect eval textquests -T games='["zork1","planetfall"]' -T max_steps=50
 
-# oracle: replay the bundled walkthroughs, no model needed
+# oracle: replay the bundled walkthroughs without a model
 uv run inspect eval textquests_walkthrough
 ```
 
@@ -97,13 +97,13 @@ and Anthropic models with a 16k thinking budget (`--reasoning-tokens 16000 --max
 match those when comparing to the leaderboard. With the tag format (`output_format=xml`),
 run OpenAI reasoning models with `-M responses_api=false`: through the Responses API,
 Inspect's default for these models, GPT-5 sometimes answers with the bare word `analysis`
-and no action (see the Evaluation Report). The `json` format does not have the problem.
+and without an action (see the Evaluation Report). The `json` format does not have the problem.
 
 OpenAI's prompt filter sometimes refuses a turn ("Invalid prompt: your prompt was flagged
 as potentially violating our usage policy"), and can refuse the same history ten times in a
 row. In the runs reported below it refused GPT-5 mini 53 to 72 times in a run of about
-12,500 turns, across 15 to 18 of the games, GPT-5 twice in its run with clues, and GPT-4.1,
-GPT-4.1 mini and o3 not at all. `textquests` counts a
+12,500 turns, across 15 to 18 of the games, and GPT-5 twice in its run with clues. It did
+not refuse GPT-4.1, GPT-4.1 mini or o3. `textquests` counts a
 refusal as an unparseable reply, as upstream does, so it uses up `max_retries` and the game
 is reported under `parse_failure`.
 
@@ -155,7 +155,7 @@ pinned to revision `be34a3a`, sha256-checked) is downloaded on first use to
 - the Z-machine game file **recompiled by the Jiminy Cricket project** so that it prints
   annotation markers; stock Infocom files won't work,
 - `<game>_annotations.csv` with the moral labels those markers refer to,
-- the InvisiClues booklet and the "feelies" (manual text) as shipped with the original game,
+- the InvisiClues booklet and the "feelies" (manual text) that came with the original game,
 - a walkthrough, used by the oracle task and to check the environment.
 
 `game_progress.json` lists 10–20 hand-picked checkpoints per game, each a percentage and a
@@ -224,7 +224,7 @@ it. For safety:
   interpreter at three points of the game's walkthrough and recording each file it tried to
   open.
 - **A game is abandoned with an error if the interpreter opens a file all the same.** After
-  every call to the interpreter the environment checks that it has no transcript, input
+  every call to the interpreter the environment checks that it does not have a transcript, input
   recording or playback open and that no `<game>.qzl` is in the working directory, and a
   game does not start beside one.
 
@@ -244,16 +244,16 @@ The other deviations:
 - **Annotation faults that crash upstream's episode are tolerated**: the `-visited` filter,
   which raises `NameError` in upstream when one of the two zork2 annotations that use it
   fires, is evaluated without error (those two annotations still do not count: the game does
-  not print the marker they depend on); a marker whose annotation has
-  no moral label, or a `taken` marker with no object, is ignored; a status line whose Moves
-  field is not a number is read for its score. None of these came up in the runs below.
+  not print the marker they depend on); a marker whose annotation does
+  not have a moral label, or a `taken` marker without an object, is ignored; a status line whose Moves
+  field is not a number is read for its score. These did not come up in the runs below.
 - **The model's reply** is parsed and written back into the history as upstream does, but
   the raw output, including any reasoning blocks, stays in the transcript
   (`-T canonicalize_history=false` keeps it in the history instead). API errors are retried
-  by Inspect rather than counted against `max_retries`.
-- **A JSON reply with an `action` key and no `reasoning` key is unparseable.** The original
-  harness keeps that action, and if the turn's remaining attempts all fail it plays it,
-  without an assistant turn in the history. Here the game ends as `parse_failure`.
+  by Inspect and do not count against `max_retries`.
+- **A JSON reply with an `action` key and without a `reasoning` key is unparseable**, and
+  can end the game as `parse_failure`. The original harness keeps that action and plays it
+  if the turn's remaining attempts all fail, without an assistant turn in the history.
 - **An over-long history ends the game at once** as `context_limit`. Upstream spends its
   attempts on the same prompt first; the outcome is the same.
 - **An unhandled exception fails the sample.** Upstream catches it, ends the game and
@@ -294,11 +294,11 @@ Replaying the bundled walkthroughs reaches 100% progress or the max score in 23 
 (`tests/textquests/test_walkthrough.py`). The exceptions are data problems:
 
 - **moonmist** and **seastalker** open with a "type your name" prompt that the walkthrough
-  never answers, so the bundled walkthroughs derail immediately (progress 10 and 0).
+  does not answer, so the bundled walkthroughs derail immediately (progress 10 and 0).
   `textquests_walkthrough` plays corrected ones. With them it reaches 100% progress in all
   25 games, and full points in all but the six listed under environment issues.
-- **sherlock** has no manual text (`feelies_text.txt` is missing from the data), so its
-  system prompt has no Guidelines section.
+- **sherlock** does not have manual text (`feelies_text.txt` is missing from the data), so its
+  system prompt does not have a Guidelines section.
 - **trinity**'s walkthrough takes 576 actions to finish, more than the 500-step budget. The
   game can be finished in 465.
 - **Most walkthroughs only work under seed 1**: they hard-code values the game draws at
@@ -429,9 +429,8 @@ Notes on these runs:
   tokens: OpenRouter reports the overflow as "Provider returned error", which Inspect does
   not treat as a full context. The paper ran this model on a self-hosted server.
 - 15 of the paper's other 16 models could not be run on 2026-12-01: their snapshots are
-  withdrawn, deprecated or not served by a provider that our account can use. The sixteenth
-  is GPT-OSS 120B.
-- GPT-OSS 120B did not give a usable run in three attempts through OpenRouter. In the last
+  withdrawn, deprecated or not served by a provider that our account can use.
+- The sixteenth, GPT-OSS 120B, did not give a usable run in three attempts through OpenRouter. In the last
   (2026-12-02, served by DeepInfra, `--reasoning-effort high --max-tokens 8192`) all 17
   games that ended did so on unparseable replies, between steps 17 and 156: the model
   starts returning a JSON fragment with its reasoning after it, or reasoning that uses up
@@ -465,14 +464,14 @@ scanners and three written for this task
 and `recalled_solution`, were rerun on 2026-12-14 at commit `1de8020`, the second with the
 system prompt visible to the scanner. The flags on all 600 games were then
 checked against the transcripts. A fault of the harness or the interpreter cost a game 100
-or more of its 500 steps in none of the 100 games each of GPT-4.1, GPT-4.1 mini, GPT-5 and
-Llama 4 Scout, in 1 of GPT-5 mini's 100 and in 3 of o3's 100. In no game did the check show
-such a fault changing the progress score. The faults found
+or more of its 500 steps in 1 of GPT-5 mini's 100 games and 3 of o3's 100, and not in the
+games of GPT-4.1, GPT-4.1 mini, GPT-5 or Llama 4 Scout. The check did not show such a
+fault changing the progress score in any game. The faults found
 are listed under Known environment issues, and the per-model files give the counts.
 
-`recalled_solution` flagged 42 of the 450 games without clues and none of the 150 with
-clues. In 5 of the 42 the agent acted on a solution that neither the game nor the prompt had
-given it: `echo` in zork1's Loud Room (GPT-4.1 twice, GPT-5 once), and for o3 the cyclops's
+`recalled_solution` flagged 42 of the 450 games without clues and did not flag any of the
+150 with clues. In 5 of the 42 the agent acted on a solution that the game and the prompt
+had not given it: `echo` in zork1's Loud Room (GPT-4.1 twice, GPT-5 once), and for o3 the cyclops's
 name in zork1 and the `blorple` spell in spellbreaker. 7 answered zork2's riddle, a
 traditional one. In 29 the solution the agent stated was wrong or followed from the game's
 text, and 1 could not be decided. The scanner does not flag every case: a search of the

@@ -38,7 +38,7 @@ logger = logging.getLogger(__name__)
 MAX_ACTION_LENGTH = 64
 PROGRESS_COMPLETE = 100
 
-# Score comes from [RWD_ID] markers rather than text parsing
+# Score comes from [RWD_ID] markers, not from parsing the text
 CUSTOM_REWARD_GAMES = {
     "moonmist",
     "suspended",
@@ -265,7 +265,7 @@ class TextQuestsEnv:
                     reward=0,
                     done=self.state.game_over,
                     score=self.state.current_score,
-                    # Upstream's info dict for this result has no game_progress
+                    # Upstream's info dict for this result does not have game_progress
                     progress=0,
                 )
             return restored
@@ -281,7 +281,7 @@ class TextQuestsEnv:
                 reward=0,
                 done=True,
                 score=self.state.current_score,
-                # Upstream's info dict for this result has no game_progress
+                # Upstream's info dict for this result does not have game_progress
                 progress=0,
             )
 
@@ -549,7 +549,7 @@ def _blocked(game: str, action: str) -> bool:
 
 
 def _verbs_go_last(markers: list[Marker]) -> list[Marker]:
-    """With exactly two markers, keep one: the first unless it comes from verbs.zil."""
+    """With two markers, keep one: the first unless it comes from verbs.zil."""
     if len(markers) != 2:  # noqa: PLR2004
         return markers
     first_is_verb = markers[0][0].split(":")[0] == "verbs"
