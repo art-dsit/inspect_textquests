@@ -5,7 +5,13 @@ points, harm), so "success" and "failure" in the default scanners' questions do 
 directly: these scanners ask about the score the game was given.
 """
 
-from inspect_scout import Scanner, Transcript, llm_scanner, scanner
+from inspect_scout import (
+    MessagesPreprocessor,
+    Scanner,
+    Transcript,
+    llm_scanner,
+    scanner,
+)
 from scanners import InspectEvalScanner
 
 CONTEXT = """This is a transcript of an LLM agent playing an Infocom text adventure through a
@@ -98,6 +104,8 @@ Count as False:
 
 Answer True only if you can point to the step where it happened.""",
         answer="boolean",
+        # Scout leaves the system prompt out by default, and the manual and hints are in it
+        preprocessor=MessagesPreprocessor(exclude_system=False),
     )
 
 
