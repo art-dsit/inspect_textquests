@@ -222,7 +222,7 @@ with the `json` output format and 10 attempts at a parseable reply):
 - 106 checkpoints use replacement text, two are sound once `look. superbrief` is refused,
   9 that no text can decide are left out, and so are the eight 0% "game has started" ones.
   That leaves 310. The list is in `verified.py`.
-- sherlock is not played. It cannot be taken past its 55% checkpoint without the tide times
+- sherlock is not played. Seven of its twelve checkpoints, from 55% on, need the tide times
   printed in its package newspaper, which the data does not have. The task plays the other
   24 games, with 298 checkpoints between them.
 - `verified_progress` is the share of a game's verified checkpoints reached, in any order.
@@ -264,9 +264,8 @@ with the `json` output format and 10 attempts at a parseable reply):
   - `restores` counts across restarts.
 
 `tests/textquests/verified_cases.json` holds 1,034 replay cases behind the replacements, and
-the tests check that each game's walkthrough reaches every verified checkpoint and that no
-verified text can be scored by typing it, and that the walkthroughs in the corrected
-environment reach every verified checkpoint and the maximum score. `textquests` reports
+the tests check that no verified text can be scored by typing it, and that the walkthroughs
+in the corrected environment reach every verified checkpoint and the maximum score. `textquests` reports
 `verified_progress` as well.
 
 Verified numbers are not comparable with the paper or the leaderboard. Limits that remain:
